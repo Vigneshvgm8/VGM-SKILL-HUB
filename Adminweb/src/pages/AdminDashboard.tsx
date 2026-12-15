@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { Enrolment, Coupon } from '../../../API/db.js';
+import { UsersRolesTab } from '../components/UsersRolesTab.js';
+import { LeadsTab } from '../components/LeadsTab.js';
 import { 
   Lock, 
   Search, 
@@ -28,7 +30,11 @@ import {
   AlertCircle,
   BookOpen,
   CreditCard,
-  Menu
+  Menu,
+  PhoneCall,
+  Shield,
+  Share2,
+  Check
 } from 'lucide-react';
 import { BATCH_OPTIONS } from '../config/programData.js';
 import { ASSESSMENT_QUESTIONS } from '../config/assessmentQuestions.js';
@@ -69,16 +75,34 @@ interface AdminStats {
 
 export const AdminDashboard: React.FC = () => {
   const [token, setToken] = useState<string | null>(() => sessionStorage.getItem('vgm_admin_token') || localStorage.getItem('vgm_admin_token'));
+  const [loginMode, setLoginMode] = useState<'super_admin' | 'staff'>('super_admin');
+  const [emailInput, setEmailInput] = useState<string>('');
   const [passwordInput, setPasswordInput] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
+  const [currentUser, setCurrentUser] = useState<{
+    userId: string;
+    name: string;
+    email: string;
+    role: 'super_admin' | 'staff';
+    permissions: Array<{
+      menuKey: string;
+      canView: boolean;
+      canCreate: boolean;
+      canEdit: boolean;
+      canDelete: boolean;
+    }>;
+  } | null>(null);
 
   // Dashboard Data
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [enrolments, setEnrolments] = useState<Enrolment[]>([]);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [coursesList, setCoursesList] = useState<any[]>([]);
+  const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);
+  const [isBulkDeletingCourses, setIsBulkDeletingCourses] = useState<boolean>(false);
+  const [copiedCourseId, setCopiedCourseId] = useState<string | null>(null);
   const [certificates, setCertificates] = useState<any[]>([]);
   const [projects, setProjects] = useState<any[]>([]);
   const [loadingData, setLoadingData] = useState<boolean>(false);
@@ -97,8 +121,37 @@ export const AdminDashboard: React.FC = () => {
   const [filterBatch, setFilterBatch] = useState<string>('all');
 
   // Active Tab & Sidebar Navigation State
-  const [activeTab, setActiveTab] = useState<'enrolments' | 'courses' | 'plans' | 'certificates' | 'projects' | 'coupons'>('enrolments');
+  const [searchParams, setSearchParams] = useSearchParams();
+  type AdminTabKey = 'enrolments' | 'courses' | 'plans' | 'certificates' | 'projects' | 'coupons' | 'leads' | 'users_roles';
+  const [activeTab, setActiveTabState] = useState<AdminTabKey>(() => {
+    const t = searchParams.get('tab') as AdminTabKey | null;
+    const valid: AdminTabKey[] = ['enrolments', 'courses', 'plans', 'certificates', 'projects', 'coupons', 'leads', 'users_roles'];
+    return t && valid.includes(t) ? t : 'enrolments';
+  });
+  const setActiveTab = (tab: AdminTabKey) => {
+    setActiveTabState(tab);
+    setSearchParams({ tab }, { replace: true });
+  };
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
+
+  const isSuperAdmin = currentUser?.role === 'super_admin';
+  const canViewMenu = (menuKey: AdminTabKey): boolean => {
+    if (!currentUser) return false;
+    if (currentUser.role === 'super_admin') return true;
+    if (menuKey === 'users_roles') return false;
+    return Boolean(currentUser.permissions?.find(p => p.menuKey === menuKey)?.canView);
+  };
+  const canPerform = (menuKey: AdminTabKey, action: 'view' | 'create' | 'edit' | 'delete'): boolean => {
+    if (!currentUser) return false;
+    if (currentUser.role === 'super_admin') return true;
+    const perm = currentUser.permissions?.find(p => p.menuKey === menuKey);
+    if (!perm) return false;
+    if (action === 'view') return perm.canView;
+    if (action === 'create') return perm.canCreate;
+    if (action === 'edit') return perm.canEdit;
+    return perm.canDelete;
+  };
+  const isForbiddenTab = Boolean(currentUser && !canViewMenu(activeTab));
 
   // Plans Management State
   const [plansList, setPlansList] = useState<Record<string, any>>({});
@@ -132,10 +185,18 @@ export const AdminDashboard: React.FC = () => {
     duration: '12 Weeks (3 Months)',
     durationWeeks: 12,
     startingFee: 5999,
+    tierPricingEnabled: true,
     explorerFee: 5999,
+    explorerLabel: '1 Month',
+    explorerWeeks: 4,
     builderFee: 9999,
+    builderLabel: '2 Months',
+    builderWeeks: 8,
     professionalFee: 14999,
+    professionalLabel: '3 Months',
+    professionalWeeks: 12,
     mode: 'Hybrid (Coimbatore Campus + Online Live)',
+    thumbnail: '',
     nextBatch: '15th December 2026',
     shortDescription: '',
     fullDescription: '',
@@ -196,19 +257,33 @@ export const AdminDashboard: React.FC = () => {
     }
 
     try {
+      const loginPayload =
+        loginMode === 'staff'
+          ? { email: emailInput.trim(), password: cleanPassword }
+          : { password: cleanPassword };
+
       const res = await fetch(getAdminApiUrl('/api/admin/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: cleanPassword })
+        body: JSON.stringify(loginPayload)
       });
       const data = await safeJson(res);
 
       if (res.ok && data?.success) {
         setToken(data.token);
+        if (data.user) {
+          setCurrentUser(data.user);
+          if (data.user.role === 'staff') {
+            const firstAllowed = data.user.permissions?.find((p: any) => p.canView)?.menuKey;
+            if (firstAllowed && !searchParams.get('tab')) {
+              setActiveTab(firstAllowed);
+            }
+          }
+        }
         sessionStorage.setItem('vgm_admin_token', data.token);
         localStorage.setItem('vgm_admin_token', data.token);
       } else {
-        setLoginError(data?.error || `Authentication failed (${res.status}). Verify password.`);
+        setLoginError(data?.error || `Authentication failed (${res.status}). Verify credentials.`);
       }
     } catch (err: any) {
       setLoginError(err?.message || 'Server error while authenticating. Ensure the backend server is running.');
@@ -219,6 +294,7 @@ export const AdminDashboard: React.FC = () => {
 
   const handleLogout = () => {
     setToken(null);
+    setCurrentUser(null);
     sessionStorage.removeItem('vgm_admin_token');
     localStorage.removeItem('vgm_admin_token');
   };
@@ -230,55 +306,85 @@ export const AdminDashboard: React.FC = () => {
     try {
       const headers = { Authorization: `Bearer ${token}` };
 
-      // Fetch Stats
-      const statsRes = await fetch(getAdminApiUrl('/api/admin/stats'), { headers });
-      if (statsRes.status === 401) {
+      // 1. Verify session & load current user permissions
+      const meRes = await fetch(getAdminApiUrl('/api/admin/me'), { headers });
+      if (meRes.status === 401) {
         handleLogout();
         return;
       }
-      const statsData = await safeJson(statsRes);
-      if (statsData) setStats(statsData);
+      const meData = await safeJson(meRes);
+      const userObj = meData?.user || currentUser;
+      if (meData?.user) {
+        setCurrentUser(meData.user);
+      }
 
-      // Fetch Enrolments
-      const apiOrigin = API_BASE || window.location.origin;
-      const url = new URL('/api/admin/enrolments', apiOrigin);
-      if (searchQuery) url.searchParams.set('search', searchQuery);
-      if (filterType !== 'all') url.searchParams.set('type', filterType);
-      if (filterCourse !== 'all') url.searchParams.set('course', filterCourse);
-      if (filterPlan !== 'all') url.searchParams.set('plan', filterPlan);
-      if (filterStatus !== 'all') url.searchParams.set('status', filterStatus);
-      if (filterBatch !== 'all') url.searchParams.set('batch', filterBatch);
+      const allowView = (menuKey: string) =>
+        userObj?.role === 'super_admin' ||
+        Boolean(userObj?.permissions?.find((p: any) => p.menuKey === menuKey)?.canView);
 
-      const enrolRes = await fetch(url.toString(), { headers });
-      const enrolData = await safeJson(enrolRes);
-      setEnrolments(enrolData?.enrolments || []);
+      // Fetch Stats (Super Admin only)
+      if (userObj?.role === 'super_admin') {
+        const statsRes = await fetch(getAdminApiUrl('/api/admin/stats'), { headers });
+        if (statsRes.status === 401) {
+          handleLogout();
+          return;
+        }
+        const statsData = await safeJson(statsRes);
+        if (statsData) setStats(statsData);
+      } else {
+        setStats(null);
+      }
 
-      // Fetch Coupons
-      const couponRes = await fetch(getAdminApiUrl('/api/admin/coupons'), { headers });
-      const couponData = await safeJson(couponRes);
-      setCoupons(couponData?.coupons || []);
+      // Fetch Enrolments (if permitted)
+      if (allowView('enrolments')) {
+        const apiOrigin = API_BASE || window.location.origin;
+        const url = new URL('/api/admin/enrolments', apiOrigin);
+        if (searchQuery) url.searchParams.set('search', searchQuery);
+        if (filterType !== 'all') url.searchParams.set('type', filterType);
+        if (filterCourse !== 'all') url.searchParams.set('course', filterCourse);
+        if (filterPlan !== 'all') url.searchParams.set('plan', filterPlan);
+        if (filterStatus !== 'all') url.searchParams.set('status', filterStatus);
+        if (filterBatch !== 'all') url.searchParams.set('batch', filterBatch);
+
+        const enrolRes = await fetch(url.toString(), { headers });
+        const enrolData = await safeJson(enrolRes);
+        setEnrolments(enrolData?.enrolments || []);
+      }
+
+      // Fetch Coupons (if permitted)
+      if (allowView('coupons')) {
+        const couponRes = await fetch(getAdminApiUrl('/api/admin/coupons'), { headers });
+        const couponData = await safeJson(couponRes);
+        setCoupons(couponData?.coupons || []);
+      }
 
       // Fetch Dynamic Courses
       const coursesRes = await fetch(getAdminApiUrl('/api/courses'));
       const coursesData = await safeJson(coursesRes);
       setCoursesList(coursesData?.courses || []);
 
-      // Fetch Plans & Tuition
-      const plansRes = await fetch(getAdminApiUrl('/api/admin/plans'), { headers });
-      if (plansRes.ok) {
-        const plansData = await safeJson(plansRes);
-        if (plansData?.plans) setPlansList(plansData.plans);
+      // Fetch Plans & Tuition (if permitted)
+      if (allowView('plans')) {
+        const plansRes = await fetch(getAdminApiUrl('/api/admin/plans'), { headers });
+        if (plansRes.ok) {
+          const plansData = await safeJson(plansRes);
+          if (plansData?.plans) setPlansList(plansData.plans);
+        }
       }
 
-      // Fetch Certificates
-      const certRes = await fetch(getAdminApiUrl('/api/admin/certificates'), { headers });
-      const certData = await safeJson(certRes);
-      setCertificates(certData?.certificates || []);
+      // Fetch Certificates (if permitted)
+      if (allowView('certificates')) {
+        const certRes = await fetch(getAdminApiUrl('/api/admin/certificates'), { headers });
+        const certData = await safeJson(certRes);
+        setCertificates(certData?.certificates || []);
+      }
 
-      // Fetch Projects
-      const projRes = await fetch(getAdminApiUrl('/api/admin/projects'), { headers });
-      const projData = await safeJson(projRes);
-      setProjects(projData?.projects || []);
+      // Fetch Projects (if permitted)
+      if (allowView('projects')) {
+        const projRes = await fetch(getAdminApiUrl('/api/admin/projects'), { headers });
+        const projData = await safeJson(projRes);
+        setProjects(projData?.projects || []);
+      }
 
       // Fetch Enrolment Limit Setting
       const settingsRes = await fetch(getAdminApiUrl('/api/admin/settings'), { headers });
@@ -313,10 +419,18 @@ export const AdminDashboard: React.FC = () => {
       duration: '12 Weeks (3 Months)',
       durationWeeks: 12,
       startingFee: 5999,
+      tierPricingEnabled: true,
       explorerFee: 5999,
+      explorerLabel: '1 Month',
+      explorerWeeks: 4,
       builderFee: 9999,
+      builderLabel: '2 Months',
+      builderWeeks: 8,
       professionalFee: 14999,
+      professionalLabel: '3 Months',
+      professionalWeeks: 12,
       mode: 'Hybrid (Coimbatore Campus + Online Live)',
+      thumbnail: '',
       nextBatch: '15th December 2026',
       shortDescription: '',
       fullDescription: '',
@@ -332,6 +446,15 @@ export const AdminDashboard: React.FC = () => {
     const explorerFee = c.tierPricing?.explorer?.fee || c.plans?.explorer?.fee || c.startingFee || 5999;
     const builderFee = c.tierPricing?.builder?.fee || c.plans?.builder?.fee || 9999;
     const professionalFee = c.tierPricing?.professional?.fee || c.plans?.professional?.fee || 14999;
+    const explorerLabel = c.tierPricing?.explorer?.label || c.plans?.explorer?.duration || '1 Month';
+    const builderLabel = c.tierPricing?.builder?.label || c.plans?.builder?.duration || '2 Months';
+    const professionalLabel = c.tierPricing?.professional?.label || c.plans?.professional?.duration || '3 Months';
+    const explorerWeeks = c.tierPricing?.explorer?.weeks || c.plans?.explorer?.weeksTotal || 4;
+    const builderWeeks = c.tierPricing?.builder?.weeks || c.plans?.builder?.weeksTotal || 8;
+    const professionalWeeks = c.tierPricing?.professional?.weeks || c.plans?.professional?.weeksTotal || 12;
+
+    const tierPricingEnabled =
+      typeof c.tierPricingEnabled === 'boolean' ? c.tierPricingEnabled : Boolean(c.tierPricing);
 
     setCourseFormData({
       title: c.title || '',
@@ -341,11 +464,21 @@ export const AdminDashboard: React.FC = () => {
       level: c.level || 'Beginner to Advanced',
       duration: c.duration || '12 Weeks',
       durationWeeks: c.durationWeeks || 12,
-      startingFee: Math.min(explorerFee, builderFee, professionalFee),
+      startingFee: tierPricingEnabled
+        ? Math.min(explorerFee, builderFee, professionalFee)
+        : (Number(c.startingFee) || 5999),
+      tierPricingEnabled,
       explorerFee,
+      explorerLabel,
+      explorerWeeks,
       builderFee,
+      builderLabel,
+      builderWeeks,
       professionalFee,
+      professionalLabel,
+      professionalWeeks,
       mode: c.mode || 'Hybrid (Coimbatore Campus + Online Live)',
+      thumbnail: c.thumbnail || '',
       nextBatch: c.nextBatch || 'Coming Soon',
       shortDescription: c.shortDescription || '',
       fullDescription: c.fullDescription || '',
@@ -356,26 +489,86 @@ export const AdminDashboard: React.FC = () => {
     setShowCourseModal(true);
   };
 
+  const handleBannerImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      alert('Please select a valid image file (PNG, JPG, WebP, or SVG).');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Image size must be under 5 MB.');
+      return;
+    }
+
+    if (file.type === 'image/svg+xml') {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setCourseFormData((prev) => ({ ...prev, thumbnail: reader.result as string }));
+        }
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    // Resize & compress raster banner to 16:9 (800x450) WebP/JPEG for fast DB storage & loading
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxW = 800;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/webp', 0.85);
+          setCourseFormData((prev) => ({ ...prev, thumbnail: dataUrl }));
+        }
+      };
+      if (typeof reader.result === 'string') {
+        img.src = reader.result;
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSaveCourse = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
 
+    const isTierEnabled = Boolean(courseFormData.tierPricingEnabled);
     const expFee = Math.max(1, Number(courseFormData.explorerFee) || 5999);
     const bldFee = Math.max(1, Number(courseFormData.builderFee) || 9999);
     const proFee = Math.max(1, Number(courseFormData.professionalFee) || 14999);
-    const minFee = Math.min(expFee, bldFee, proFee);
+    const finalFee = isTierEnabled
+      ? Math.min(expFee, bldFee, proFee)
+      : Math.max(1, Number(courseFormData.startingFee) || 5999);
 
-    const tierPricing = {
-      explorer: { months: 1, fee: expFee, label: '1 Month' },
-      builder: { months: 2, fee: bldFee, label: '2 Months' },
-      professional: { months: 3, fee: proFee, label: '3 Months' }
-    };
+    const expLabel = courseFormData.explorerLabel.trim() || '1 Month';
+    const bldLabel = courseFormData.builderLabel.trim() || '2 Months';
+    const proLabel = courseFormData.professionalLabel.trim() || '3 Months';
+    const expWeeks = Math.max(1, Number(courseFormData.explorerWeeks) || 4);
+    const bldWeeks = Math.max(1, Number(courseFormData.builderWeeks) || 8);
+    const proWeeks = Math.max(1, Number(courseFormData.professionalWeeks) || 12);
+
+    const tierPricing = isTierEnabled
+      ? {
+          explorer: { months: 1, weeks: expWeeks, fee: expFee, label: expLabel },
+          builder: { months: 2, weeks: bldWeeks, fee: bldFee, label: bldLabel },
+          professional: { months: 3, weeks: proWeeks, fee: proFee, label: proLabel }
+        }
+      : undefined;
 
     const payload = {
       ...courseFormData,
-      startingFee: minFee,
-      startingFeeFormatted: `₹${minFee.toLocaleString('en-IN')}`,
-      tierPricing,
+      tierPricingEnabled: isTierEnabled,
+      startingFee: finalFee,
+      startingFeeFormatted: `₹${finalFee.toLocaleString('en-IN')}`,
+      ...(tierPricing ? { tierPricing } : { tierPricing: undefined }),
       tools: courseFormData.toolsInput.split(',').map(s => s.trim()).filter(Boolean),
       highlights: courseFormData.highlightsInput.split(',').map(s => s.trim()).filter(Boolean)
     };
@@ -464,12 +657,93 @@ export const AdminDashboard: React.FC = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
+        setSelectedCourseIds((prev) => prev.filter((id) => id !== courseId));
         fetchDashboardData();
       } else {
         alert('Failed to delete course');
       }
     } catch (err) {
       alert('Network error deleting course');
+    }
+  };
+
+  const toggleCourseSelection = (courseId: string) => {
+    setSelectedCourseIds((prev) =>
+      prev.includes(courseId) ? prev.filter((id) => id !== courseId) : [...prev, courseId]
+    );
+  };
+
+  const toggleSelectAllCourses = () => {
+    if (selectedCourseIds.length === coursesList.length && coursesList.length > 0) {
+      setSelectedCourseIds([]);
+    } else {
+      setSelectedCourseIds(coursesList.map((course) => course.id));
+    }
+  };
+
+  const handleBulkDeleteCourses = async () => {
+    if (!token || selectedCourseIds.length === 0) return;
+    const count = selectedCourseIds.length;
+    if (
+      !window.confirm(
+        `Are you sure you want to PERMANENTLY delete ${count} selected course${count > 1 ? 's' : ''} from the database? This action cannot be undone.`
+      )
+    ) {
+      return;
+    }
+
+    setIsBulkDeletingCourses(true);
+    try {
+      const res = await fetch(getAdminApiUrl('/api/admin/courses/bulk-delete'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ ids: selectedCourseIds }),
+      });
+      if (res.ok) {
+        setSelectedCourseIds([]);
+        fetchDashboardData();
+      } else {
+        const data = await safeJson(res);
+        alert(data?.error || 'Failed to delete selected courses');
+      }
+    } catch (err) {
+      alert('Network error deleting selected courses');
+    } finally {
+      setIsBulkDeletingCourses(false);
+    }
+  };
+
+  const handleShareCourse = async (course: any) => {
+    const isLocal =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    const origin = isLocal ? 'http://localhost:3000' : 'https://skillhub.vgmsofttech.com';
+    const courseUrl = `${origin}/courses/${course.slug}`;
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(courseUrl);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = courseUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCopiedCourseId(course.id);
+      setTimeout(() => {
+        setCopiedCourseId((prev) => (prev === course.id ? null : prev));
+      }, 2000);
+    } catch {
+      if (navigator.share) {
+        await navigator.share({ title: course.title, url: courseUrl }).catch(() => {});
+      } else {
+        window.prompt('Copy course link:', courseUrl);
+      }
     }
   };
 
@@ -822,11 +1096,55 @@ export const AdminDashboard: React.FC = () => {
             </p>
           </div>
 
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => {
+                setLoginMode('super_admin');
+                setLoginError(null);
+              }}
+              className={`py-2 rounded-lg transition-all ${
+                loginMode === 'super_admin' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
+              }`}
+            >
+              Super Admin
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLoginMode('staff');
+                setLoginError(null);
+              }}
+              className={`py-2 rounded-lg transition-all ${
+                loginMode === 'staff' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
+              }`}
+            >
+              Staff Login
+            </button>
+          </div>
+
           <form onSubmit={handleLogin} className="space-y-4">
+            {loginMode === 'staff' && (
+              <div>
+                <label className="block text-xs font-mono font-bold uppercase tracking-wider text-[#555555] mb-1.5">
+                  Staff Email
+                </label>
+                <input
+                  type="email"
+                  placeholder="staff@vgmsofttech.com"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  required
+                  autoFocus
+                  className="w-full px-3.5 py-2.5 bg-[#F0F2F4] border border-black/10 rounded-xl text-sm text-[#111111] focus:outline-none focus:border-[#1E9E54]"
+                />
+              </div>
+            )}
+
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-xs font-mono font-bold uppercase tracking-wider text-[#555555]">
-                  Admin Password
+                  {loginMode === 'staff' ? 'Staff Password' : 'Admin Password'}
                 </label>
                 <button
                   type="button"
@@ -840,11 +1158,11 @@ export const AdminDashboard: React.FC = () => {
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Enter ADMIN_PASSWORD"
+                  placeholder={loginMode === 'staff' ? 'Enter staff password' : 'Enter ADMIN_PASSWORD'}
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
                   required
-                  autoFocus
+                  autoFocus={loginMode === 'super_admin'}
                   className="w-full px-3.5 py-2.5 bg-[#F0F2F4] border border-black/10 rounded-xl text-sm text-[#111111] focus:outline-none focus:border-[#1E9E54] pr-10"
                 />
               </div>
@@ -931,6 +1249,7 @@ export const AdminDashboard: React.FC = () => {
           </div>
 
           {/* Enrolments Item */}
+          {canViewMenu('enrolments') && (
           <button
             type="button"
             onClick={() => { setActiveTab('enrolments'); setSidebarOpen(false); }}
@@ -950,8 +1269,10 @@ export const AdminDashboard: React.FC = () => {
               {enrolments.length}
             </span>
           </button>
+          )}
 
           {/* Courses Item */}
+          {canViewMenu('courses') && (
           <button
             type="button"
             onClick={() => { setActiveTab('courses'); setSidebarOpen(false); }}
@@ -971,8 +1292,10 @@ export const AdminDashboard: React.FC = () => {
               {coursesList.length}
             </span>
           </button>
+          )}
 
           {/* Tuition & Plans Item */}
+          {canViewMenu('plans') && (
           <button
             type="button"
             onClick={() => { setActiveTab('plans'); setSidebarOpen(false); }}
@@ -992,8 +1315,10 @@ export const AdminDashboard: React.FC = () => {
               {Object.keys(plansList).length || 3}
             </span>
           </button>
+          )}
 
           {/* Certificates Item */}
+          {canViewMenu('certificates') && (
           <button
             type="button"
             onClick={() => { setActiveTab('certificates'); setSidebarOpen(false); }}
@@ -1013,8 +1338,10 @@ export const AdminDashboard: React.FC = () => {
               {certificates.length}
             </span>
           </button>
+          )}
 
           {/* Project Analysis Item */}
+          {canViewMenu('projects') && (
           <button
             type="button"
             onClick={() => { setActiveTab('projects'); setSidebarOpen(false); }}
@@ -1034,8 +1361,10 @@ export const AdminDashboard: React.FC = () => {
               {projects.length}
             </span>
           </button>
+          )}
 
           {/* Coupons Item */}
+          {canViewMenu('coupons') && (
           <button
             type="button"
             onClick={() => { setActiveTab('coupons'); setSidebarOpen(false); }}
@@ -1055,12 +1384,51 @@ export const AdminDashboard: React.FC = () => {
               {coupons.length}
             </span>
           </button>
+          )}
+
+          {/* Leads Item */}
+          {canViewMenu('leads') && (
+          <button
+            type="button"
+            onClick={() => { setActiveTab('leads'); setSidebarOpen(false); }}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-heading font-bold transition-all cursor-pointer ${
+              activeTab === 'leads'
+                ? 'bg-[#1E9E54] text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <PhoneCall className="w-4 h-4" />
+              <span>Leads</span>
+            </div>
+          </button>
+          )}
+
+          {/* Users & Roles (Super Admin Only) */}
+          {isSuperAdmin && (
+          <button
+            type="button"
+            onClick={() => { setActiveTab('users_roles'); setSidebarOpen(false); }}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-heading font-bold transition-all cursor-pointer ${
+              activeTab === 'users_roles'
+                ? 'bg-[#111111] text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <Shield className="w-4 h-4" />
+              <span>Users &amp; Roles</span>
+            </div>
+          </button>
+          )}
 
           {/* Quick Actions in Sidebar */}
+          {(canPerform('courses', 'create') || canPerform('certificates', 'create') || canPerform('coupons', 'create')) && (
           <div className="pt-5 px-1 space-y-2">
             <div className="px-2 text-[10px] font-heading font-bold text-slate-400 uppercase tracking-wider">
               Quick Actions
             </div>
+            {canPerform('courses', 'create') && (
             <button
               type="button"
               onClick={openNewCourseModal}
@@ -1069,6 +1437,8 @@ export const AdminDashboard: React.FC = () => {
               <Plus className="w-3.5 h-3.5 text-[#1E9E54]" />
               <span>Add New Course</span>
             </button>
+            )}
+            {canPerform('certificates', 'create') && (
             <button
               type="button"
               onClick={openNewCertModal}
@@ -1077,6 +1447,8 @@ export const AdminDashboard: React.FC = () => {
               <Plus className="w-3.5 h-3.5 text-[#1E9E54]" />
               <span>Issue Certificate</span>
             </button>
+            )}
+            {canPerform('coupons', 'create') && (
             <button
               type="button"
               onClick={() => setShowNewCouponModal(true)}
@@ -1085,7 +1457,9 @@ export const AdminDashboard: React.FC = () => {
               <Plus className="w-3.5 h-3.5 text-[#1E9E54]" />
               <span>Create Coupon</span>
             </button>
+            )}
           </div>
+          )}
         </div>
 
         {/* Sidebar Footer with Live Status & Logout */}
@@ -1110,11 +1484,15 @@ export const AdminDashboard: React.FC = () => {
           <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-bold font-mono">
-                A
+                {(currentUser?.name || 'A').charAt(0).toUpperCase()}
               </div>
               <div>
-                <p className="text-xs font-bold text-slate-900 leading-tight">Admin Staff</p>
-                <p className="text-[10px] text-slate-400">vgmsofttech.com</p>
+                <p className="text-xs font-bold text-slate-900 leading-tight">
+                  {currentUser?.name || 'Admin Staff'}
+                </p>
+                <p className="text-[10px] text-slate-400">
+                  {isSuperAdmin ? 'Super Admin' : 'Staff'}
+                </p>
               </div>
             </div>
             <button
@@ -1158,6 +1536,8 @@ export const AdminDashboard: React.FC = () => {
               {activeTab === 'certificates' && 'Academic Credential Verification'}
               {activeTab === 'projects' && 'Capstone Engineering Project Submissions'}
               {activeTab === 'coupons' && 'Promotional Discount Coupons'}
+              {activeTab === 'leads' && 'Leads Management & Conversion Tracking'}
+              {activeTab === 'users_roles' && 'Users & Roles Access Control'}
             </h1>
           </div>
 
@@ -1172,6 +1552,7 @@ export const AdminDashboard: React.FC = () => {
               <span>Refresh</span>
             </button>
 
+            {!isForbiddenTab && canViewMenu('enrolments') && (
             <button
               type="button"
               onClick={handleExportCSV}
@@ -1180,8 +1561,9 @@ export const AdminDashboard: React.FC = () => {
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
             </button>
+            )}
 
-            {activeTab === 'courses' && (
+            {!isForbiddenTab && activeTab === 'courses' && canPerform('courses', 'create') && (
               <button
                 type="button"
                 onClick={openNewCourseModal}
@@ -1192,7 +1574,7 @@ export const AdminDashboard: React.FC = () => {
               </button>
             )}
 
-            {activeTab === 'certificates' && (
+            {!isForbiddenTab && activeTab === 'certificates' && canPerform('certificates', 'create') && (
               <button
                 type="button"
                 onClick={openNewCertModal}
@@ -1203,7 +1585,7 @@ export const AdminDashboard: React.FC = () => {
               </button>
             )}
 
-            {activeTab === 'coupons' && (
+            {!isForbiddenTab && activeTab === 'coupons' && canPerform('coupons', 'create') && (
               <button
                 type="button"
                 onClick={() => setShowNewCouponModal(true)}
@@ -1216,8 +1598,8 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* KPI Summary Cards */}
-        {stats && (
+        {/* KPI Summary Cards (Super Admin only) */}
+        {isSuperAdmin && stats && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
               <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
@@ -1283,8 +1665,43 @@ export const AdminDashboard: React.FC = () => {
           </div>
         )}
 
+      {/* 403 ACCESS DENIED FOR UNASSIGNED MENU URL */}
+      {isForbiddenTab && (
+        <div className="bg-white border border-red-200 rounded-2xl p-10 text-center space-y-4 shadow-xs">
+          <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto border border-red-200">
+            <Lock className="w-5 h-5" />
+          </div>
+          <h2 className="font-heading font-bold text-xl text-slate-900">403 — Access Denied</h2>
+          <p className="text-xs text-slate-500 max-w-md mx-auto">
+            You do not have permission to access the <strong>{activeTab}</strong> menu. Contact your Super Admin to request access.
+          </p>
+          {(() => {
+            const firstPerm = currentUser?.permissions?.find(p => p.canView)?.menuKey as AdminTabKey | undefined;
+            return firstPerm ? (
+              <button
+                type="button"
+                onClick={() => setActiveTab(firstPerm)}
+                className="px-4 py-2 rounded-xl bg-[#111111] hover:bg-[#1E9E54] text-white text-xs font-bold"
+              >
+                Go to Permitted Menu
+              </button>
+            ) : null;
+          })()}
+        </div>
+      )}
+
+      {/* TAB: LEADS MANAGEMENT */}
+      {!isForbiddenTab && activeTab === 'leads' && token && currentUser && (
+        <LeadsTab token={token} getApiUrl={getAdminApiUrl} currentUser={currentUser} />
+      )}
+
+      {/* TAB: USERS & ROLES (SUPER ADMIN ONLY) */}
+      {!isForbiddenTab && activeTab === 'users_roles' && token && isSuperAdmin && (
+        <UsersRolesTab token={token} getApiUrl={getAdminApiUrl} />
+      )}
+
       {/* TAB 1: ENROLMENTS TABLE */}
-      {activeTab === 'enrolments' && (
+      {!isForbiddenTab && activeTab === 'enrolments' && (
         <div className="space-y-4">
           
           {/* ── Enrolment Limit Control Card ── */}
@@ -1515,7 +1932,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* TAB 2: DYNAMIC COURSES & INTERNSHIPS MANAGEMENT */}
-      {activeTab === 'courses' && (
+      {!isForbiddenTab && activeTab === 'courses' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
@@ -1532,38 +1949,134 @@ export const AdminDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {coursesList.map((course) => (
+          <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <label className="inline-flex items-center gap-2.5 cursor-pointer select-none text-xs font-semibold text-slate-700">
+              <input
+                type="checkbox"
+                checked={coursesList.length > 0 && selectedCourseIds.length === coursesList.length}
+                onChange={toggleSelectAllCourses}
+                disabled={coursesList.length === 0 || isBulkDeletingCourses}
+                className="w-4 h-4 rounded border-slate-300 text-[#1E7A46] focus:ring-[#1E9E54] cursor-pointer"
+              />
+              <span>
+                {selectedCourseIds.length === coursesList.length && coursesList.length > 0
+                  ? `Deselect All (${coursesList.length})`
+                  : `Select All (${coursesList.length})`}
+              </span>
+            </label>
+
+            <div className="flex items-center gap-2.5">
+              {selectedCourseIds.length > 0 && (
+                <>
+                  <span className="text-xs font-mono font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
+                    {selectedCourseIds.length} selected
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCourseIds([])}
+                    disabled={isBulkDeletingCourses}
+                    className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors disabled:opacity-50"
+                  >
+                    Clear
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={handleBulkDeleteCourses}
+                disabled={selectedCourseIds.length === 0 || isBulkDeletingCourses}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>
+                  {isBulkDeletingCourses
+                    ? 'Deleting...'
+                    : `Delete Selected Permanently (${selectedCourseIds.length})`}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-8">
+            {Object.entries(
+              coursesList.reduce<Record<string, any[]>>((acc, course) => {
+                const cat = course.category || 'Uncategorized';
+                if (!acc[cat]) acc[cat] = [];
+                acc[cat].push(course);
+                return acc;
+              }, {})
+            ).map(([categoryName, categoryCourses]) => (
+              <div key={categoryName} className="space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <BookOpen className="w-4 h-4 text-[#1E9E54]" />
+                    <h3 className="font-heading font-bold text-lg text-slate-900">
+                      {categoryName}
+                    </h3>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-50 text-[#1E7A46] border border-emerald-200">
+                    {categoryCourses.length} {categoryCourses.length === 1 ? 'Course' : 'Courses'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {categoryCourses.map((course) => {
+              const isSelected = selectedCourseIds.includes(course.id);
+              return (
               <div
                 key={course.id}
-                className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between shadow-xs hover:border-[#1E9E54] transition-all space-y-4"
+                className={`bg-white rounded-2xl border p-6 flex flex-col justify-between shadow-xs transition-all space-y-4 ${
+                  isSelected
+                    ? 'border-red-400 ring-2 ring-red-100'
+                    : 'border-slate-200 hover:border-[#1E9E54]'
+                }`}
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-[#1E7A46] border border-emerald-200">
-                      {course.badge}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleCourseSelection(course.id)}
+                        aria-label={`Select ${course.title}`}
+                        className="w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500 cursor-pointer"
+                      />
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-[#1E7A46] border border-emerald-200">
+                        {course.badge}
+                      </span>
+                    </div>
                     <span className="text-xs font-bold text-slate-900">{course.startingFeeFormatted}</span>
                   </div>
 
                   <h4 className="font-heading font-bold text-base text-slate-900">
                     {course.title}
                   </h4>
+                  {course.thumbnail && (
+                    <div className="w-full aspect-video rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+                      <img
+                        src={course.thumbnail}
+                        alt={course.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
                   <p className="text-xs text-slate-500 line-clamp-2">
                     {course.shortDescription || course.headline}
                   </p>
 
+                  {course.tierPricingEnabled !== false && course.tierPricing && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 font-mono text-slate-700 font-semibold" title="1 Month Explorer Fee">
-                      1M: ₹{(course.tierPricing?.explorer?.fee || course.plans?.explorer?.fee || course.startingFee || 5999).toLocaleString('en-IN')}
+                    <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 font-mono text-slate-700 font-semibold" title="Explorer Tier">
+                      {course.tierPricing?.explorer?.label || '1M'}{course.tierPricing?.explorer?.weeks ? ` (${course.tierPricing.explorer.weeks}W)` : ''}: ₹{(course.tierPricing?.explorer?.fee || course.plans?.explorer?.fee || course.startingFee || 5999).toLocaleString('en-IN')}
                     </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-mono font-bold" title="2 Months Builder Fee">
-                      2M: ₹{(course.tierPricing?.builder?.fee || course.plans?.builder?.fee || 9999).toLocaleString('en-IN')}
+                    <span className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-mono font-bold" title="Builder Tier">
+                      {course.tierPricing?.builder?.label || '2M'}{course.tierPricing?.builder?.weeks ? ` (${course.tierPricing.builder.weeks}W)` : ''}: ₹{(course.tierPricing?.builder?.fee || course.plans?.builder?.fee || 9999).toLocaleString('en-IN')}
                     </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 font-mono text-slate-700 font-semibold" title="3 Months Professional Fee">
-                      3M: ₹{(course.tierPricing?.professional?.fee || course.plans?.professional?.fee || 14999).toLocaleString('en-IN')}
+                    <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 font-mono text-slate-700 font-semibold" title="Professional Tier">
+                      {course.tierPricing?.professional?.label || '3M'}{course.tierPricing?.professional?.weeks ? ` (${course.tierPricing.professional.weeks}W)` : ''}: ₹{(course.tierPricing?.professional?.fee || course.plans?.professional?.fee || 14999).toLocaleString('en-IN')}
                     </span>
                   </div>
+                  )}
 
                   <div className="text-[11px] text-slate-400 space-y-1 pt-2 border-t border-slate-100">
                     <div><strong>Category:</strong> {course.category}</div>
@@ -1573,16 +2086,43 @@ export const AdminDashboard: React.FC = () => {
                 </div>
 
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <Link
-                    to={`/courses/${course.slug}`}
-                    target="_blank"
-                    className="text-xs text-[#1E7A46] hover:underline flex items-center gap-1 font-semibold"
-                  >
-                    <span>View Live</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </Link>
+                  <div className="flex items-center gap-3">
+                    <a
+                      href={`${typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:3000' : 'https://skillhub.vgmsofttech.com'}/courses/${course.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-[#1E7A46] hover:underline flex items-center gap-1 font-semibold"
+                    >
+                      <span>View Live</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() => handleShareCourse(course)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                        copiedCourseId === course.id
+                          ? 'bg-emerald-100 text-[#1E7A46]'
+                          : 'bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-[#1E7A46]'
+                      }`}
+                      title="Copy course link to share with students"
+                    >
+                      {copiedCourseId === course.id ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Share2 className="w-3.5 h-3.5" />
+                          <span>Share</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
 
                   <div className="flex items-center gap-2">
+                    {canPerform('courses', 'edit') && (
                     <button
                       type="button"
                       onClick={() => openEditCourseModal(course)}
@@ -1590,6 +2130,8 @@ export const AdminDashboard: React.FC = () => {
                     >
                       Edit
                     </button>
+                    )}
+                    {canPerform('courses', 'delete') && (
                     <button
                       type="button"
                       onClick={() => handleDeleteCourse(course.id)}
@@ -1598,7 +2140,12 @@ export const AdminDashboard: React.FC = () => {
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
+                    )}
                   </div>
+                </div>
+              </div>
+              );
+            })}
                 </div>
               </div>
             ))}
@@ -1607,7 +2154,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* TAB: TUITION & PLANS MANAGEMENT */}
-      {activeTab === 'plans' && (
+      {!isForbiddenTab && activeTab === 'plans' && (
         <div className="space-y-6">
           <div className="bg-emerald-50/60 border border-[#1E9E54]/20 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
@@ -1730,7 +2277,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* TAB 3: COUPONS MANAGEMENT */}
-      {activeTab === 'coupons' && (
+      {!isForbiddenTab && activeTab === 'coupons' && (
         <div className="space-y-4">
           <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
             <table className="w-full text-left text-xs">
@@ -1795,7 +2342,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* TAB 4: CERTIFICATES MANAGEMENT */}
-      {activeTab === 'certificates' && (
+      {!isForbiddenTab && activeTab === 'certificates' && (
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
             <div className="relative grow max-w-md">
@@ -1916,7 +2463,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* TAB 5: STUDENT PROJECTS & CODE ANALYSIS */}
-      {activeTab === 'projects' && (
+      {!isForbiddenTab && activeTab === 'projects' && (
         <div className="space-y-4">
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -2316,11 +2863,15 @@ export const AdminDashboard: React.FC = () => {
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs"
                   >
                     <option value="Mobile Development">Mobile Development</option>
+                    <option value="Mobile Application Development">Mobile Application Development</option>
                     <option value="Full-Stack Web">Full-Stack Web</option>
+                    <option value="Web Development">Web Development</option>
                     <option value="AI & Data Science">AI &amp; Data Science</option>
+                    <option value="AI & Emerging Technologies">AI &amp; Emerging Technologies</option>
                     <option value="Cloud & DevOps">Cloud &amp; DevOps</option>
                     <option value="Cybersecurity">Cybersecurity</option>
                     <option value="UI/UX Design">UI/UX Design</option>
+                    <option value="UI/UX & Digital Skills">UI/UX &amp; Digital Skills</option>
                   </select>
                 </div>
 
@@ -2350,53 +2901,221 @@ export const AdminDashboard: React.FC = () => {
                   />
                 </div>
 
-                <div className="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="block font-bold uppercase tracking-wider text-slate-800 text-xs">
-                      Course Individual Tier Pricing (INR) *
-                    </label>
-                    <span className="text-[11px] text-slate-500 font-medium">1 Month · 2 Months · 3 Months</span>
+                <div className="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <label className="block font-bold uppercase tracking-wider text-slate-800 text-xs">
+                        Course Individual Tier Pricing, Month &amp; Week *
+                      </label>
+                      <span className="text-[11px] text-slate-500 font-medium">
+                        {courseFormData.tierPricingEnabled ? 'Duration · Weeks · INR' : 'Disabled — using single course price below'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCourseFormData({
+                          ...courseFormData,
+                          tierPricingEnabled: !courseFormData.tierPricingEnabled
+                        })
+                      }
+                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                        courseFormData.tierPricingEnabled
+                          ? 'bg-[#1E9E54] text-white border-[#1E9E54]'
+                          : 'bg-slate-200 text-slate-700 border-slate-300'
+                      }`}
+                      aria-pressed={courseFormData.tierPricingEnabled}
+                    >
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          courseFormData.tierPricingEnabled ? 'bg-white' : 'bg-slate-500'
+                        }`}
+                      />
+                      <span>{courseFormData.tierPricingEnabled ? 'ON' : 'OFF'}</span>
+                    </button>
                   </div>
+
+                  {!courseFormData.tierPricingEnabled ? (
+                    <div className="bg-white border border-slate-200 rounded-lg p-3">
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        Single Course Price (INR ₹) *
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min={1}
+                        value={courseFormData.startingFee}
+                        onChange={(e) => setCourseFormData({ ...courseFormData, startingFee: Number(e.target.value) })}
+                        className="w-full sm:w-64 px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-bold"
+                        placeholder="e.g. 40000"
+                      />
+                    </div>
+                  ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                        1 Month (Explorer)
-                      </label>
+                    <div className="bg-white border border-slate-200 rounded-lg p-2.5 space-y-2">
+                      <span className="block text-[11px] font-bold text-slate-700">Explorer</span>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Month / Label</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. 1 Month"
+                          value={courseFormData.explorerLabel}
+                          onChange={(e) => setCourseFormData({ ...courseFormData, explorerLabel: e.target.value })}
+                          className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-md text-xs font-medium"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Weeks</label>
+                          <input
+                            type="number"
+                            required
+                            min={1}
+                            value={courseFormData.explorerWeeks}
+                            onChange={(e) => setCourseFormData({ ...courseFormData, explorerWeeks: Number(e.target.value) })}
+                            className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-md text-xs font-mono font-bold"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Price (₹)</label>
+                          <input
+                            type="number"
+                            required
+                            min={1}
+                            value={courseFormData.explorerFee}
+                            onChange={(e) => setCourseFormData({ ...courseFormData, explorerFee: Number(e.target.value) })}
+                            className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-md text-xs font-mono font-bold"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-white border border-emerald-300 rounded-lg p-2.5 space-y-2">
+                      <span className="block text-[11px] font-bold text-emerald-800">Builder (Rec.)</span>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-emerald-700 mb-0.5">Month / Label</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. 2 Months"
+                          value={courseFormData.builderLabel}
+                          onChange={(e) => setCourseFormData({ ...courseFormData, builderLabel: e.target.value })}
+                          className="w-full px-2.5 py-1.5 bg-emerald-50/40 border border-emerald-300 rounded-md text-xs font-medium text-emerald-950"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-semibold text-emerald-700 mb-0.5">Weeks</label>
+                          <input
+                            type="number"
+                            required
+                            min={1}
+                            value={courseFormData.builderWeeks}
+                            onChange={(e) => setCourseFormData({ ...courseFormData, builderWeeks: Number(e.target.value) })}
+                            className="w-full px-2.5 py-1.5 bg-emerald-50/40 border border-emerald-300 rounded-md text-xs font-mono font-bold text-emerald-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-emerald-700 mb-0.5">Price (₹)</label>
+                          <input
+                            type="number"
+                            required
+                            min={1}
+                            value={courseFormData.builderFee}
+                            onChange={(e) => setCourseFormData({ ...courseFormData, builderFee: Number(e.target.value) })}
+                            className="w-full px-2.5 py-1.5 bg-emerald-50/40 border border-emerald-300 rounded-md text-xs font-mono font-bold text-emerald-900"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-white border border-slate-200 rounded-lg p-2.5 space-y-2">
+                      <span className="block text-[11px] font-bold text-slate-700">Professional</span>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Month / Label</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. 3 Months"
+                          value={courseFormData.professionalLabel}
+                          onChange={(e) => setCourseFormData({ ...courseFormData, professionalLabel: e.target.value })}
+                          className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-md text-xs font-medium"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Weeks</label>
+                          <input
+                            type="number"
+                            required
+                            min={1}
+                            value={courseFormData.professionalWeeks}
+                            onChange={(e) => setCourseFormData({ ...courseFormData, professionalWeeks: Number(e.target.value) })}
+                            className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-md text-xs font-mono font-bold"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Price (₹)</label>
+                          <input
+                            type="number"
+                            required
+                            min={1}
+                            value={courseFormData.professionalFee}
+                            onChange={(e) => setCourseFormData({ ...courseFormData, professionalFee: Number(e.target.value) })}
+                            className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-md text-xs font-mono font-bold"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  )}
+                </div>
+
+                <div className="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <label className="block font-bold uppercase tracking-wider text-slate-700 text-xs">
+                      Course Banner Image
+                    </label>
+                    {courseFormData.thumbnail && (
+                      <button
+                        type="button"
+                        onClick={() => setCourseFormData({ ...courseFormData, thumbnail: '' })}
+                        className="text-[11px] font-semibold text-red-600 hover:underline cursor-pointer"
+                      >
+                        Remove Image
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    <div className="space-y-2">
                       <input
-                        type="number"
-                        required
-                        min={1}
-                        value={courseFormData.explorerFee}
-                        onChange={(e) => setCourseFormData({ ...courseFormData, explorerFee: Number(e.target.value) })}
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleBannerImageUpload}
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs file:mr-3 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:bg-emerald-50 file:text-[#1E7A46] file:font-semibold"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Or paste image URL (e.g. /assets/courses/...)"
+                        value={courseFormData.thumbnail}
+                        onChange={(e) => setCourseFormData({ ...courseFormData, thumbnail: e.target.value })}
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono"
                       />
                     </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-emerald-800 mb-1">
-                        2 Months (Builder - Rec.)
-                      </label>
-                      <input
-                        type="number"
-                        required
-                        min={1}
-                        value={courseFormData.builderFee}
-                        onChange={(e) => setCourseFormData({ ...courseFormData, builderFee: Number(e.target.value) })}
-                        className="w-full px-3 py-2 bg-white border border-emerald-300 rounded-lg text-xs font-mono font-bold text-emerald-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                        3 Months (Professional)
-                      </label>
-                      <input
-                        type="number"
-                        required
-                        min={1}
-                        value={courseFormData.professionalFee}
-                        onChange={(e) => setCourseFormData({ ...courseFormData, professionalFee: Number(e.target.value) })}
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold"
-                      />
-                    </div>
+                    {courseFormData.thumbnail ? (
+                      <div className="aspect-video rounded-xl overflow-hidden border border-slate-200 bg-white">
+                        <img
+                          src={courseFormData.thumbnail}
+                          alt="Course banner preview"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="aspect-video rounded-xl border border-dashed border-slate-300 bg-white flex items-center justify-center text-[11px] text-slate-400">
+                        16:9 Banner Preview
+                      </div>
+                    )}
                   </div>
                 </div>
 

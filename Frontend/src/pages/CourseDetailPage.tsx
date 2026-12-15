@@ -79,7 +79,49 @@ export const CourseDetailPage: React.FC = () => {
     );
   }
 
-  const planKeys = Object.keys(course.plans || {});
+  const planKeys = Object.keys(course.plans || {}).filter((k) => {
+    if (k.startsWith('_')) return false;
+    const p = course.plans?.[k];
+    return Boolean(p && typeof p === 'object' && Array.isArray(p.features));
+  });
+
+  const displayCurriculum = (course.curriculum && course.curriculum.length > 0)
+    ? course.curriculum
+    : [
+        {
+          moduleNumber: 1,
+          title: `${course.title} — Core Foundations & Tooling`,
+          duration: `Weeks 1–${Math.max(2, Math.floor((course.durationWeeks || 6) / 2))}`,
+          description: course.shortDescription || course.fullDescription,
+          topics: (course.tools && course.tools.length > 0) ? course.tools : ['Core Concepts', 'Hands-on Setup', 'Best Practices'],
+          handsOnProject: `Build a foundational project using ${(course.tools && course.tools[0]) || course.title} with mentor code review.`
+        },
+        {
+          moduleNumber: 2,
+          title: 'Production Implementation & Capstone Project',
+          duration: `Weeks ${Math.max(2, Math.floor((course.durationWeeks || 6) / 2)) + 1}–${course.durationWeeks || 6}`,
+          description: course.fullDescription || 'End-to-end production workflow, deployment, testing, and portfolio presentation.',
+          topics: ['Architecture & Error Handling', 'Live Deployment', 'Code Review & Interview Prep'],
+          handsOnProject: `Ship a complete production-ready ${course.title} capstone evaluated by Senior Engineers.`
+        }
+      ];
+
+  const displayCareerRoles = (course.careerRoles && course.careerRoles.length > 0)
+    ? course.careerRoles
+    : [`${course.title} Engineer`, 'AI / Software Developer', 'Technical Solutions Associate'];
+
+  const displayFaqs = (course.faqs && course.faqs.length > 0)
+    ? course.faqs
+    : [
+        {
+          question: 'Who can join this program?',
+          answer: course.prerequisites || 'Students, fresh graduates, and working professionals looking for hands-on project experience.'
+        },
+        {
+          question: 'Will I receive a certificate and project experience?',
+          answer: 'Yes. Graduates receive an official VGM Skill Hub completion certificate and verifiable project credentials.'
+        }
+      ];
 
   return (
     <div className="min-h-screen bg-[#FFFFFF] text-[#111111] pb-24 font-body pt-36 sm:pt-40 md:pt-44">
@@ -336,7 +378,7 @@ export const CourseDetailPage: React.FC = () => {
           </div>
 
           <div className="space-y-4">
-            {course.curriculum.map((mod, idx) => {
+            {displayCurriculum.map((mod, idx) => {
               const isOpen = activeModuleIndex === idx;
               return (
                 <div
@@ -382,7 +424,7 @@ export const CourseDetailPage: React.FC = () => {
                             Key Competencies Covered:
                           </h4>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            {mod.topics.map((t, tidx) => (
+                            {(mod.topics || []).map((t, tidx) => (
                               <div key={tidx} className="flex items-center gap-2 text-xs text-[#555555] bg-white px-3 py-1.5 rounded-lg border border-black/5">
                                 <Check className="w-3.5 h-3.5 text-[#1E9E54] shrink-0" />
                                 <span>{t}</span>
@@ -432,6 +474,47 @@ export const CourseDetailPage: React.FC = () => {
           </p>
         </div>
 
+        {(course as any).tierPricingEnabled === false || planKeys.length === 0 ? (
+          <div className="max-w-lg mx-auto">
+            <CinematicCard
+              highlight
+              className="p-8 flex flex-col relative border-[#1E9E54]/40 bg-white shadow-xl ring-2 ring-[#1E9E54]/20"
+            >
+              <div className="space-y-2">
+                <h3 className="text-2xl font-black text-[#111111] font-heading">{course.title}</h3>
+                <p className="text-xs text-[#777777] font-mono">
+                  Duration: {course.duration || `${course.durationWeeks || 6} Weeks`}
+                </p>
+              </div>
+              <div className="my-6">
+                <span className="text-[#111111] text-3xl font-black font-mono">
+                  {course.startingFeeFormatted || `₹${(course.startingFee || 40000).toLocaleString('en-IN')}`}
+                </span>
+                <span className="text-xs text-[#777777] block mt-1 font-mono">
+                  Complete program fee (incl. all live labs &amp; mentorship)
+                </span>
+              </div>
+              <div className="space-y-3 mb-8 grow">
+                <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#777777]">What's included:</span>
+                {(course.highlights && course.highlights.length > 0
+                  ? course.highlights
+                  : ['Hands-on live project training', '1-on-1 mentor code review', 'Official certificate & experience letter']
+                ).map((feat, fidx) => (
+                  <div key={fidx} className="flex items-start gap-2.5 text-xs sm:text-sm text-[#555555]">
+                    <Check className="w-4 h-4 text-[#1E9E54] shrink-0 mt-0.5" />
+                    <span>{feat}</span>
+                  </div>
+                ))}
+              </div>
+              <Link
+                to={`/enrol?course=${course.slug}`}
+                className="w-full py-3.5 text-center font-bold text-sm rounded-full bg-[#1E9E54] hover:bg-[#14723B] text-white transition-all"
+              >
+                Enrol Now
+              </Link>
+            </CinematicCard>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {planKeys.map((key) => {
             const plan = course.plans[key];
@@ -494,6 +577,7 @@ export const CourseDetailPage: React.FC = () => {
             );
           })}
         </div>
+        )}
       </motion.section>
 
       {/* 6. Career Roles & Salary Expectations */}
@@ -517,7 +601,7 @@ export const CourseDetailPage: React.FC = () => {
               </p>
 
               <div className="flex flex-wrap gap-2 pt-2">
-                {course.careerRoles.map((role, rIdx) => (
+                {displayCareerRoles.map((role, rIdx) => (
                   <motion.span
                     key={role}
                     initial={{ opacity: 0, scale: 0.9, y: 8 }}
@@ -585,7 +669,7 @@ export const CourseDetailPage: React.FC = () => {
         </div>
 
         <div className="space-y-3">
-          {course.faqs.map((faq, idx) => {
+          {displayFaqs.map((faq, idx) => {
             const isOpen = activeFaqIndex === idx;
             return (
               <motion.div

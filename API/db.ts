@@ -800,11 +800,15 @@ export const DB = {
       nextBatch: courseData.nextBatch || 'Coming Soon',
       startingFee: courseData.startingFee || 5999,
       startingFeeFormatted: courseData.startingFeeFormatted || `₹${(courseData.startingFee || 5999).toLocaleString('en-IN')}`,
-      tierPricing: courseData.tierPricing || {
-        explorer: { months: 1, fee: 5999, label: '1 Month' },
-        builder: { months: 2, fee: 9999, label: '2 Months' },
-        professional: { months: 3, fee: 14999, label: '3 Months' }
-      },
+      ...((courseData as any).tierPricingEnabled === false ? { tierPricingEnabled: false } : { tierPricingEnabled: true }),
+      tierPricing:
+        (courseData as any).tierPricingEnabled === false
+          ? courseData.tierPricing
+          : (courseData.tierPricing || {
+              explorer: { months: 1, fee: 5999, label: '1 Month' },
+              builder: { months: 2, fee: 9999, label: '2 Months' },
+              professional: { months: 3, fee: 14999, label: '3 Months' }
+            }),
       status: courseData.status || 'enrolling',
       featured: courseData.featured ?? true,
       thumbnail: courseData.thumbnail || '/assets/courses/ai-mobile-app.svg',
@@ -853,7 +857,7 @@ export const DB = {
     const idx = db.courses.findIndex(c => c.id.toLowerCase() === q || c.slug.toLowerCase() === q);
     if (idx === -1) return null;
 
-    if (updates.tierPricing) {
+    if (updates.tierPricing && (updates as any).tierPricingEnabled !== false) {
       const tp = updates.tierPricing;
       const minFee = Math.min(
         tp.explorer?.fee || 5999,
@@ -894,6 +898,29 @@ export const DB = {
       return true;
     }
     return false;
+  },
+
+  async deleteCoursesBulk(ids: string[]): Promise<number> {
+    if (!db.courses || !Array.isArray(ids) || ids.length === 0) return 0;
+    const idSet = new Set(ids.map(id => String(id).trim().toLowerCase()).filter(Boolean));
+    if (idSet.size === 0) return 0;
+
+    const matchingIds = db.courses
+      .filter(c => idSet.has(c.id.toLowerCase()) || idSet.has(c.slug.toLowerCase()))
+      .map(c => c.id);
+
+    if (matchingIds.length === 0) return 0;
+
+    db.courses = db.courses.filter(c => !idSet.has(c.id.toLowerCase()) && !idSet.has(c.slug.toLowerCase()));
+    saveDB();
+
+    if (SupabaseService.isAvailable()) {
+      await SupabaseService.deleteCoursesBulk(matchingIds).catch(e =>
+        console.error('[SUPABASE ASYNC ERROR] deleteCoursesBulk:', e?.message || e)
+      );
+    }
+
+    return matchingIds.length;
   },
 
   // --- Dynamic Plan Management ---

@@ -121,6 +121,13 @@ export const AdminAPI = {
     });
   },
 
+  async deleteCoursesBulk(ids: string[]) {
+    return request<{ success: boolean; deletedCount: number }>('/api/admin/courses/bulk-delete', {
+      method: 'POST',
+      body: JSON.stringify({ ids }),
+    });
+  },
+
   // Plans Management
   async getPlans() {
     return request<{ success: boolean; plans: Record<string, any> }>('/api/admin/plans');

@@ -10,9 +10,9 @@ export interface CourseCurriculumModule {
 }
 
 export interface CourseTierPricing {
-  explorer: { months: number; fee: number; label: string };
-  builder: { months: number; fee: number; label: string };
-  professional: { months: number; fee: number; label: string };
+  explorer: { months: number; weeks?: number; fee: number; label: string };
+  builder: { months: number; weeks?: number; fee: number; label: string };
+  professional: { months: number; weeks?: number; fee: number; label: string };
 }
 
 export interface CourseItem {
@@ -54,11 +54,15 @@ export interface CourseItem {
 export const COURSE_CATEGORIES = [
   'All Domains',
   'Mobile Development',
+  'Mobile Application Development',
   'Full-Stack Web',
+  'Web Development',
   'AI & Data Science',
+  'AI & Emerging Technologies',
   'Cloud & DevOps',
   'Cybersecurity',
-  'UI/UX Design'
+  'UI/UX Design',
+  'UI/UX & Digital Skills'
 ] as const;
 
 export const COURSES_CATALOG: CourseItem[] = [

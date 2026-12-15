@@ -61,17 +61,12 @@ export const LusionCrosshairRow: React.FC<{
   className?: string;
   label?: string;
 }> = ({ count = 5, className = '', label }) => {
-  const { scrollY } = useScroll();
-  const smoothScroll = useSpring(scrollY, { stiffness: 120, damping: 24, mass: 0.4 });
-  const rotate = useTransform(smoothScroll, (v) => (v * 0.14) % 360);
-
   return (
     <div className={`w-full flex items-center justify-between py-2 select-none pointer-events-none ${className}`}>
       {Array.from({ length: count }).map((_, i) => (
         <React.Fragment key={i}>
-          <motion.span
-            style={{ rotate }}
-            className="lusion-cross will-change-transform opacity-40 text-[#111111]"
+          <span
+            className="lusion-cross opacity-40 text-[#111111]"
             aria-hidden="true"
           />
           {label && i === Math.floor(count / 2) - 1 && (
@@ -98,7 +93,7 @@ export const LusionMaskLine: React.FC<{
       <motion.div
         initial={{ y: '108%', opacity: 0 }}
         whileInView={{ y: '0%', opacity: 1 }}
-        viewport={{ once: false, amount: 0.15 }}
+        viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.85, delay, ease: LUSION_EASE }}
         className="will-change-transform"
       >
@@ -118,7 +113,7 @@ export const LusionDivider: React.FC<{ className?: string; delay?: number }> = (
   <motion.div
     initial={{ scaleX: 0, opacity: 0 }}
     whileInView={{ scaleX: 1, opacity: 1 }}
-    viewport={{ once: false, amount: 0.2 }}
+    viewport={{ once: true, amount: 0.2 }}
     transition={{ duration: 0.9, delay, ease: LUSION_EASE }}
     style={{ transformOrigin: 'left center' }}
     className={`h-[1px] w-full bg-black/[0.08] ${className}`}
@@ -163,7 +158,7 @@ export const LusionRevealBlock: React.FC<{
     <motion.div
       initial={selected.initial}
       whileInView={selected.whileInView}
-      viewport={{ once: false, amount: 0.12 }}
+      viewport={{ once: true, amount: 0.12 }}
       transition={{ duration: 0.78, delay, ease: LUSION_EASE }}
       className={className}
     >
@@ -400,7 +395,7 @@ export const LusionFeaturedCard: React.FC<LusionFeaturedCardProps> = ({
             style={{ borderRadius: mediaRadius }}
             initial={{ clipPath: 'inset(10% 4% 10% 4% round 28px)' }}
             whileInView={{ clipPath: 'inset(0% 0% 0% 0% round 18px)' }}
-            viewport={{ once: false, amount: 0.15 }}
+            viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: 0.9, ease: LUSION_EASE }}
             className="w-full h-full overflow-hidden relative"
           >
@@ -419,7 +414,7 @@ export const LusionFeaturedCard: React.FC<LusionFeaturedCardProps> = ({
             <motion.div
               initial={{ opacity: 0, y: -8 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.2 }}
+              viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.5, delay: 0.15 }}
               className="absolute top-4 left-4 flex items-center gap-2 z-10"
             >
@@ -431,7 +426,7 @@ export const LusionFeaturedCard: React.FC<LusionFeaturedCardProps> = ({
             <motion.div
               initial={{ opacity: 0, y: -8 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.2 }}
+              viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.5, delay: 0.2 }}
               className="absolute top-4 right-4 flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-md border border-black/10 font-mono text-xs font-bold text-[#D97706] shadow-xs z-10"
             >
@@ -499,7 +494,7 @@ export const LusionFeaturedCard: React.FC<LusionFeaturedCardProps> = ({
               key={tIdx}
               initial={{ opacity: 0, scale: 0.85, y: 8 }}
               whileInView={{ opacity: 1, scale: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.2 }}
+              viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.4, delay: 0.1 + tIdx * 0.05, ease: LUSION_EASE }}
               whileHover={{ y: -2, scale: 1.05 }}
               className="px-2.5 py-0.5 rounded-md text-[11px] font-mono bg-slate-100 text-slate-700 border border-slate-200 hover:border-emerald-400/60 transition-colors"

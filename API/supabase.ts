@@ -16,7 +16,7 @@ export const isSupabaseConfigured = Boolean(
   ACTIVE_KEY.length > 20
 );
 
-let supabaseClient: SupabaseClient | null = null;
+export let supabaseClient: SupabaseClient | null = null;
 
 if (isSupabaseConfigured) {
   try {
@@ -244,6 +244,20 @@ export const SupabaseService = {
 
     if (error) {
       console.error('[SUPABASE ERROR] deleteCourse:', error.message);
+      return false;
+    }
+    return true;
+  },
+
+  async deleteCoursesBulk(ids: string[]): Promise<boolean> {
+    if (!supabaseClient || ids.length === 0) return false;
+    const { error } = await supabaseClient
+      .from('courses')
+      .delete()
+      .in('id', ids);
+
+    if (error) {
+      console.error('[SUPABASE ERROR] deleteCoursesBulk:', error.message);
       return false;
     }
     return true;
@@ -622,7 +636,11 @@ function formatCourseToDb(c: any): any {
     prerequisites: c.prerequisites || null,
     target_audience: c.targetAudience || [],
     curriculum: c.curriculum || [],
-    plans: c.plans || {},
+    plans: {
+      ...(c.plans || {}),
+      ...(c.tierPricing ? { _tierPricing: c.tierPricing } : {}),
+      _tierPricingEnabled: c.tierPricingEnabled !== false
+    },
     faqs: c.faqs || []
   };
 }
@@ -660,11 +678,11 @@ function formatCourseFromDb(r: any): any {
     targetAudience: r.target_audience || [],
     curriculum: r.curriculum || [],
     plans: r.plans || {},
-    tierPricing: r.tier_pricing || r.tierPricing || {
-      explorer: { duration: '1 Month', fee: 5999, label: '1 Month Explorer' },
-      builder: { duration: '2 Months', fee: 9999, label: '2 Months Builder' },
-      professional: { duration: '3 Months', fee: 14999, label: '3 Months Professional' }
-    },
+    tierPricingEnabled:
+      typeof r.plans?._tierPricingEnabled === 'boolean'
+        ? r.plans._tierPricingEnabled
+        : Boolean(r.tier_pricing || r.tierPricing || r.plans?._tierPricing),
+    tierPricing: r.tier_pricing || r.tierPricing || r.plans?._tierPricing || undefined,
     faqs: r.faqs || []
   };
 }

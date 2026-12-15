@@ -113,12 +113,13 @@ export const courseCreateSchema = z.object({
   startingFee: z.number().int().positive().max(500000),
   startingFeeFormatted: z.string().optional(),
   tierPricing: z.object({
-    explorer: z.object({ months: z.number().optional().default(1), fee: z.number().positive(), label: z.string().optional().default('1 Month') }),
-    builder: z.object({ months: z.number().optional().default(2), fee: z.number().positive(), label: z.string().optional().default('2 Months') }),
-    professional: z.object({ months: z.number().optional().default(3), fee: z.number().positive(), label: z.string().optional().default('3 Months') })
+    explorer: z.object({ months: z.number().optional().default(1), weeks: z.number().int().positive().optional(), fee: z.number().positive(), label: z.string().trim().min(1).max(60).optional().default('1 Month') }),
+    builder: z.object({ months: z.number().optional().default(2), weeks: z.number().int().positive().optional(), fee: z.number().positive(), label: z.string().trim().min(1).max(60).optional().default('2 Months') }),
+    professional: z.object({ months: z.number().optional().default(3), weeks: z.number().int().positive().optional(), fee: z.number().positive(), label: z.string().trim().min(1).max(60).optional().default('3 Months') })
   }).optional(),
   nextBatch: z.string().min(2).max(100).optional().default('15th December 2026'),
   mode: z.string().optional().default('Hybrid (Coimbatore Campus + Online Live)'),
+  thumbnail: z.string().max(1500000).optional().nullable(),
   status: z.enum(['enrolling', 'upcoming', 'waitlist']).optional().default('enrolling'),
   tools: z.array(z.string().max(60)).optional().default([]),
   highlights: z.array(z.string().max(255)).optional().default([])
@@ -165,6 +166,66 @@ export const projectReviewSchema = z.object({
 // ── 12. Enrolment Status Update Schema ──
 export const enrolmentStatusSchema = z.object({
   status: z.enum(['paid', 'pending', 'failed'])
+});
+
+// ── 13. Staff & RBAC Schemas ──
+export const staffLoginSchema = z.object({
+  email: z.string().trim().email('Valid email required').optional(),
+  password: z.string().min(1, 'Password is required').max(128)
+});
+
+export const staffPermissionItemSchema = z.object({
+  menuKey: z.enum(['enrolments', 'courses', 'plans', 'certificates', 'projects', 'coupons', 'leads']),
+  canView: z.boolean().default(false),
+  canCreate: z.boolean().default(false),
+  canEdit: z.boolean().default(false),
+  canDelete: z.boolean().default(false)
+});
+
+export const staffCreateSchema = z.object({
+  name: z.string().trim().min(2, 'Name is required').max(100),
+  email: z.string().trim().email('Valid email is required').max(120),
+  mobile: z.string().trim().min(8, 'Mobile number is required').max(20),
+  password: z.string().min(6, 'Password must be at least 6 characters').max(128),
+  isActive: z.boolean().optional().default(true),
+  permissions: z.array(staffPermissionItemSchema).default([])
+});
+
+export const staffUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(100).optional(),
+  email: z.string().trim().email().max(120).optional(),
+  mobile: z.string().trim().min(8).max(20).optional(),
+  isActive: z.boolean().optional(),
+  newPassword: z.string().min(6, 'Password must be at least 6 characters').max(128).optional(),
+  permissions: z.array(staffPermissionItemSchema).optional()
+});
+
+// ── 14. Leads Management Schemas ──
+export const leadImportRowSchema = z.object({
+  name: z.string().max(120).default(''),
+  mobile: z.string().max(40).default(''),
+  email: z.string().max(120).optional().default(''),
+  courseInterest: z.string().max(150).optional().default(''),
+  city: z.string().max(100).optional().default(''),
+  assignedTo: z.string().max(80).nullable().optional()
+});
+
+export const leadImportConfirmSchema = z.object({
+  fileName: z.string().trim().min(1).max(255),
+  source: z.enum(['excel', 'pdf', 'google_form']),
+  rows: z.array(leadImportRowSchema).min(1, 'At least one row is required').max(5000)
+});
+
+export const leadContactSchema = z.object({
+  note: z.string().trim().min(2, 'Notes are required when marking a lead contacted').max(2000),
+  followUpDate: z.string().trim().max(30).nullable().optional(),
+  outcome: z.enum(['interested', 'not_answering', 'call_later', '']).optional().default('')
+});
+
+export const leadNoteCreateSchema = z.object({
+  note: z.string().trim().min(2, 'Note is required').max(2000),
+  followUpDate: z.string().trim().max(30).nullable().optional(),
+  outcome: z.enum(['interested', 'not_answering', 'call_later', '']).optional().default('')
 });
 
 // ── Validation Middleware Factory ──

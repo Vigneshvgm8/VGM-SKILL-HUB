@@ -1,60 +1,42 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'motion/react';
-import { COURSE_CATEGORIES, CourseItem, COURSES_CATALOG } from '../config/coursesData.js';
+import { Link, useSearchParams } from 'react-router-dom';
+import { motion } from 'motion/react';
+import { CourseItem, COURSES_CATALOG } from '../config/coursesData.js';
 import { getApiUrl } from '../config/api.js';
-import { CurvedCourseShelf } from '../components/CurvedCourseShelf.js';
-import { CinematicTextReveal } from '../components/CinematicTextReveal.js';
-import { CinematicCard } from '../components/CinematicCard.js';
-import {
-  LusionCrosshairRow,
-  LusionMaskLine,
-  LusionRevealBlock,
-  LusionMagnetic,
-  LUSION_EASE,
-} from '../components/LusionMotionPrimitives.js';
-import { 
-  Search, 
-  X, 
-  ArrowRight, 
-  Star, 
-  Clock, 
-  Award, 
-  Layers, 
-  ArrowUpRight,
-  Eye,
-  Compass,
-  Sparkles
-} from 'lucide-react';
-
-// Domain code acronyms for poster header
-const DOMAIN_CODES: Record<string, string> = {
-  'Mobile Development': 'MBL-01',
-  'Full-Stack Web': 'FST-02',
-  'AI & Data Science': 'DAT-03',
-  'Cloud & DevOps': 'CLD-04',
-  'Cybersecurity': 'SEC-05',
-  'UI/UX Design': 'DES-06'
-};
+import { Search, ArrowRight, Sparkles, Clock, MapPin, Layers, CheckCircle2 } from 'lucide-react';
 
 export const CoursesPage: React.FC = () => {
-  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [courses, setCourses] = useState<CourseItem[]>(() => COURSES_CATALOG);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [selectedCategory, setSelectedCategory] = useState<string>('All Tracks');
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [selectedCategory, setSelectedCategory] = useState<string>(() => searchParams.get('category') || 'All');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [activeModalCourse, setActiveModalCourse] = useState<CourseItem | null>(null);
 
-  // Sync live courses from API in background, maintaining catalog as fallback
+  useEffect(() => {
+    const paramCat = searchParams.get('category');
+    if (paramCat) {
+      setSelectedCategory(paramCat);
+    }
+  }, [searchParams]);
+
+  const handleSelectCategory = (cat: string) => {
+    setSelectedCategory(cat);
+    if (cat === 'All') {
+      setSearchParams({}, { replace: true });
+    } else {
+      setSearchParams({ category: cat }, { replace: true });
+    }
+  };
+
   useEffect(() => {
     fetch(getApiUrl('/api/courses'))
       .then(res => res.json())
       .then(data => {
-        if (data.courses && Array.isArray(data.courses) && data.courses.length > 0) {
+        if (data.courses && Array.isArray(data.courses)) {
           setCourses(data.courses);
         }
       })
-      .catch((err) => {
+      .catch(err => {
         console.warn('[Courses] Using catalog fallback:', err);
       })
       .finally(() => {
@@ -62,18 +44,17 @@ export const CoursesPage: React.FC = () => {
       });
   }, []);
 
-  // Filtered courses
   const filteredCourses = useMemo(() => {
-    return courses.filter((course) => {
-      if (selectedCategory !== 'All Tracks' && course.category !== selectedCategory) {
+    return courses.filter(course => {
+      if (selectedCategory !== 'All' && course.category !== selectedCategory) {
         return false;
       }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const matchesTitle = course.title.toLowerCase().includes(q);
-        const matchesDesc = course.shortDescription.toLowerCase().includes(q);
-        const matchesTools = course.tools.some(t => t.toLowerCase().includes(q));
-        const matchesCat = course.category.toLowerCase().includes(q);
+        const matchesDesc = (course.shortDescription || '').toLowerCase().includes(q);
+        const matchesTools = (course.tools || []).some(t => t.toLowerCase().includes(q));
+        const matchesCat = (course.category || '').toLowerCase().includes(q);
         if (!matchesTitle && !matchesDesc && !matchesTools && !matchesCat) {
           return false;
         }
@@ -82,427 +63,253 @@ export const CoursesPage: React.FC = () => {
     });
   }, [courses, selectedCategory, searchQuery]);
 
-  // Categories list with count
   const categoryFilters = useMemo(() => {
-    const list = ['All Tracks', ...COURSE_CATEGORIES.filter(c => c !== 'All Domains')];
-    return list.map(cat => {
-      const count = cat === 'All Tracks' 
-        ? courses.length 
-        : courses.filter(c => c.category === cat).length;
-      return { name: cat, count };
-    });
+    const dynamicCats = Array.from(new Set(courses.map(c => c.category).filter(Boolean)));
+    const list = ['All', ...dynamicCats];
+    return list.map(cat => ({
+      name: cat,
+      count: cat === 'All' ? courses.length : courses.filter(c => c.category === cat).length
+    }));
   }, [courses]);
 
-  // Keyboard navigation for poster modal dialog
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setActiveModalCourse(null);
-      } else if (activeModalCourse) {
-        const currentIndex = filteredCourses.findIndex(c => c.id === activeModalCourse.id);
-        if (e.key === 'ArrowRight' && currentIndex < filteredCourses.length - 1) {
-          setActiveModalCourse(filteredCourses[currentIndex + 1]);
-        } else if (e.key === 'ArrowLeft' && currentIndex > 0) {
-          setActiveModalCourse(filteredCourses[currentIndex - 1]);
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeModalCourse, filteredCourses]);
+  const groupedCourses = useMemo(() => {
+    return filteredCourses.reduce<Record<string, CourseItem[]>>((acc, course) => {
+      const cat = course.category || 'Other Programs';
+      if (!acc[cat]) acc[cat] = [];
+      acc[cat].push(course);
+      return acc;
+    }, {});
+  }, [filteredCourses]);
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] text-[#111111] selection:bg-[#43C170]/30 selection:text-[#111111] pt-36 sm:pt-40 md:pt-44 pb-28 relative overflow-x-hidden font-body">
-      
-      {/* Subtle Ambient Atmosphere */}
-      <div className="pointer-events-none fixed inset-0 z-0 opacity-40 bg-[radial-gradient(#0000000d_1px,transparent_1px)] [background-size:24px_24px]" />
-      <div className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] bg-gradient-to-b from-[#1E9E54]/5 via-transparent to-transparent blur-[140px] -z-10" />
+    <div className="min-h-screen bg-[#F8FAFC] text-[#111111] selection:bg-[#1E9E54]/20 selection:text-[#111111] pt-28 sm:pt-32 pb-24 font-body">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
-      {/* 1. Header Section */}
-      <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center pt-8 pb-10">
-        
-        {/* Subtle Category Eyebrow */}
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/[0.04] border border-black/[0.08] text-xs font-mono text-[#555555] tracking-widest uppercase mb-6"
-        >
-          <span className="w-1.5 h-1.5 rounded-full bg-[#1E9E54] animate-pulse" />
-          <span>VGM SKILL HUB · THE 2026 CURRICULUM POSTERS</span>
-        </motion.div>
+        {/* 1. Modern Dark-Accent Editorial Hero Banner */}
+        <section className="relative rounded-3xl bg-[#0F172A] text-white p-7 sm:p-10 overflow-hidden shadow-[0_24px_60px_rgba(15,23,42,0.18)]">
+          <div className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-[#1E9E54]/25 blur-[90px]" />
+          <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-emerald-400/10 blur-[80px]" />
 
-        {/* Cinematic Masked Title */}
-        <CinematicTextReveal
-          text="The Curriculum Posters"
-          tag="h1"
-          className="text-5xl sm:text-7xl lg:text-8xl font-black tracking-[-0.05em] text-[#111111] leading-[0.92] max-w-5xl mx-auto"
-        />
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-8 space-y-3.5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono font-bold uppercase tracking-widest text-[#43C170]">
+                <span className="w-2 h-2 rounded-full bg-[#43C170] animate-pulse" />
+                <span>{courses.length} Industry-Ready Programs · 2026 Cohort</span>
+              </div>
 
-        {/* Subtitle */}
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.2 }}
-          className="mt-6 text-base sm:text-lg text-[#555555] max-w-2xl mx-auto font-light leading-relaxed"
-        >
-          {courses.length} production-grade engineering {courses.length === 1 ? 'curriculum' : 'curricula'} engineered as collectible exhibition posters. Built for developers who shape tomorrow.
-        </motion.p>
+              <h1 className="text-3xl sm:text-5xl font-black tracking-[-0.03em] leading-[1.08] font-heading">
+                Build Real Production Skills
+              </h1>
 
-        {/* Meta Information Strip */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.8, delay: 0.3 }}
-          className="mt-6 flex flex-wrap items-center justify-center gap-6 text-[11px] font-mono text-[#777777] uppercase tracking-widest"
-        >
-          <span>{String(courses.length).padStart(2, '0')} ORIGINAL {courses.length === 1 ? 'TRACK' : 'TRACKS'}</span>
-          <span className="text-black/20">·</span>
-          <span>400+ HOURS PRACTICAL</span>
-          <span className="text-black/20">·</span>
-          <span>SAIBABA COLONY, COIMBATORE</span>
-          <span className="text-black/20">·</span>
-          <span className="text-[#1E9E54] font-bold">ADMISSIONS 2026 OPEN</span>
-        </motion.div>
+              <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
+                Choose from hands-on tracks in AI &amp; Emerging Tech, Full-Stack Web, Mobile App Development, and UI/UX — mentored by practicing engineers in Coimbatore.
+              </p>
 
-      </section>
+              {/* Search Bar */}
+              <div className="pt-2 max-w-lg relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 mt-1 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  placeholder="Search courses, frameworks, or tools (e.g. React, RAG, Flutter)..."
+                  className="w-full pl-11 pr-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:bg-white/15 focus:border-[#43C170] transition-all"
+                />
+              </div>
+            </div>
 
-      {/* 2. Filter & Search Bar */}
-      <LusionRevealBlock variant="rise" className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 mb-12">
-        <div className="flex flex-col items-center gap-5">
-          
-          {/* Search Pill */}
-          <motion.div
-            whileFocus={{ scale: 1.01 }}
-            className="relative w-full max-w-[540px] h-[52px] rounded-full bg-white text-[#111111] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.1),0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[inset_0_0_0_1px_rgba(0,0,0,0.2)] focus-within:shadow-[inset_0_0_0_1.5px_rgba(30,158,84,0.6),0_8px_24px_rgba(30,158,84,0.12)] transition-all duration-200 flex items-center px-5 gap-3"
-          >
-            <Search className="w-4 h-4 text-[#888888] shrink-0" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by title, domain, tool, or stack..."
-              className="w-full h-full bg-transparent border-0 outline-none text-[#111111] text-sm placeholder:text-[#888888]"
-            />
-            {searchQuery && (
-              <motion.button
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                exit={{ scale: 0 }}
+            <div className="lg:col-span-4 grid grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-1">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Tracks</span>
+                <div className="text-2xl font-black font-heading text-white">{courses.length}</div>
+                <span className="text-[11px] text-[#43C170] font-semibold">Live &amp; Enrolling</span>
+              </div>
+              <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-1">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Training Mode</span>
+                <div className="text-2xl font-black font-heading text-white">Hybrid</div>
+                <span className="text-[11px] text-slate-300">Campus + Live</span>
+              </div>
+              <div className="col-span-2 rounded-2xl bg-[#1E9E54]/15 border border-[#1E9E54]/30 p-3.5 flex items-center gap-3">
+                <CheckCircle2 className="w-5 h-5 text-[#43C170] shrink-0" />
+                <span className="text-xs text-slate-200 font-medium">
+                  Includes live client codebase sprints &amp; verified experience certificate.
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Category Filter Bar */}
+        <section className="flex flex-wrap items-center gap-2">
+          {categoryFilters.map(cat => {
+            const isActive = selectedCategory === cat.name;
+            return (
+              <button
+                key={cat.name}
                 type="button"
-                onClick={() => setSearchQuery('')}
-                className="p-1 rounded-full text-[#888888] hover:text-[#111111] hover:bg-black/5 transition-colors cursor-pointer"
-                aria-label="Clear search"
+                onClick={() => handleSelectCategory(cat.name)}
+                className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer border ${
+                  isActive
+                    ? 'bg-[#111827] border-[#111827] text-white shadow-xs'
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-[#1E9E54] hover:text-[#14723B]'
+                }`}
               >
-                <X className="w-3.5 h-3.5" />
-              </motion.button>
-            )}
-          </motion.div>
+                {cat.name === 'All' ? `All Tracks (${cat.count})` : `${cat.name} (${cat.count})`}
+              </button>
+            );
+          })}
+        </section>
 
-          {/* Chips */}
-          <div className="w-full flex items-center justify-center">
-            <div className="flex flex-wrap items-center justify-center gap-2 max-w-4xl">
-              {categoryFilters.map((cat, cIdx) => {
-                const isActive = selectedCategory === cat.name;
-                return (
-                  <motion.button
-                    key={cat.name}
-                    type="button"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, delay: cIdx * 0.04, ease: LUSION_EASE }}
-                    whileHover={{ y: -2, scale: 1.04 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => setSelectedCategory(cat.name)}
-                    className={`relative px-4 py-2 rounded-full text-xs font-medium transition-colors duration-200 flex items-center gap-1.5 whitespace-nowrap cursor-pointer z-10 ${
-                      isActive
-                        ? 'text-white font-semibold'
-                        : 'bg-black/[0.04] text-[#555555] hover:text-[#111111] hover:bg-black/[0.08] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.06)]'
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="courses-cat-active"
-                        transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                        className="absolute inset-0 bg-[#111111] rounded-full -z-10 shadow-sm"
-                      />
-                    )}
-                    <span>{cat.name}</span>
-                    <span className={`text-[10px] ${isActive ? 'text-white/70' : 'text-[#888888]'}`}>
-                      ({cat.count})
-                    </span>
-                  </motion.button>
-                );
-              })}
-            </div>
+        {/* 3. Courses Grouped by Category Domain */}
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map(n => (
+              <div key={n} className="h-96 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+            ))}
           </div>
-
-          <LusionCrosshairRow count={5} label="3D EXHIBITION SHELF" className="pt-4" />
-
-        </div>
-      </LusionRevealBlock>
-
-      {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-      {/* 3. CURRICULUM CATALOGUE WITH LEON VASARI CURVED 3D SHELF     */}
-      {/*    (100% UNTOUCHED AS EXPLICITLY REQUESTED BY USER)          */}
-      {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-      <section className="relative z-10 w-full mb-20 scroll-mt-44" id="curriculum-catalogue">
-        
-        {/* Results Header */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between mb-8 pb-4 border-b border-black/[0.08]">
-            <div className="flex items-center gap-3">
-              <h2 className="font-heading font-bold text-xl sm:text-2xl text-[#111111] tracking-tight">
-                Curriculum Catalogue
-              </h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#1E9E54]/10 border border-[#1E9E54]/20 text-xs font-mono text-[#14723B] font-bold">
-                {filteredCourses.length} {filteredCourses.length === 1 ? 'TRACK' : 'TRACKS'}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Content */}
-        {filteredCourses.length === 0 ? (
-          <div className="max-w-md mx-auto py-24 text-center space-y-4 px-4">
-            <h3 className="text-2xl font-heading font-bold text-[#111111]">No tracks match your search</h3>
-            <p className="text-sm text-[#666666] leading-relaxed">
-              We couldn't find any curriculum matching "{searchQuery}". Try searching for terms like "Flutter", "AI", "Cloud", or reset filters.
+        ) : filteredCourses.length === 0 ? (
+          <div className="rounded-3xl bg-white border border-slate-200 p-12 text-center space-y-3 shadow-xs">
+            <Sparkles className="w-7 h-7 text-[#1E9E54] mx-auto" />
+            <h3 className="text-lg font-extrabold text-slate-900">No matching courses found</h3>
+            <p className="text-sm text-slate-500">
+              Try clearing your search or selecting another category.
             </p>
             <button
               type="button"
               onClick={() => {
-                setSelectedCategory('All Tracks');
+                handleSelectCategory('All');
                 setSearchQuery('');
               }}
-              className="mt-2 px-6 py-2.5 rounded-full bg-[#111111] text-white font-semibold text-xs tracking-wider uppercase hover:bg-[#1E9E54] transition-colors cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-[#1E9E54] text-white text-xs font-bold cursor-pointer"
             >
-              Clear All Filters
+              Reset Filters
             </button>
           </div>
         ) : (
-          /* Full Screen Edge-to-Edge Leon Vasari 3D Curved Shelf Archive */
-          <div className="w-full overflow-hidden">
-            <CurvedCourseShelf 
-              courses={filteredCourses}
-            />
-          </div>
-        )}
-
-      </section>
-
-      {/* 4. Poster Lightbox Modal */}
-      <AnimatePresence>
-        {activeModalCourse && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 lg:p-10 bg-black/60 backdrop-blur-xl"
-            onClick={() => setActiveModalCourse(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 20 }}
-              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-5xl max-h-[92vh] overflow-y-auto bg-white border border-black/10 rounded-3xl shadow-[0_30px_90px_rgba(0,0,0,0.25)] p-6 sm:p-10 text-[#111111]"
-            >
-              
-              {/* Close Button */}
-              <button
-                type="button"
-                onClick={() => setActiveModalCourse(null)}
-                className="absolute top-6 right-6 p-2 rounded-full bg-black/[0.06] hover:bg-black/[0.12] text-[#444444] hover:text-[#111111] transition-colors cursor-pointer z-20"
-                aria-label="Close poster dialog"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-                
-                {/* Left: Poster Artwork Large */}
-                <div className="lg:col-span-5 flex justify-center">
-                  <div className="relative w-full max-w-[340px] aspect-[1/1.414] rounded-2xl overflow-hidden bg-gradient-to-br from-[#F7F9FA] via-[#EEF2F5] to-[#E3E8EC] border border-black/10 p-6 shadow-lg flex flex-col justify-between">
-                    
-                    <div className="flex items-center justify-between border-b border-black/[0.08] pb-2 text-[10px] font-mono text-[#666666] tracking-widest">
-                      <span>POSTER SPECIFICATION</span>
-                      <span className="text-[#1E9E54] font-bold">{activeModalCourse.badge}</span>
+          <div className="space-y-12">
+            {Object.entries(groupedCourses).map(([categoryName, categoryCourses]) => (
+              <section key={categoryName} className="space-y-5">
+                {/* Category Heading */}
+                <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-[#E9F9EF] border border-[#1E9E54]/20 text-[#1E9E54] flex items-center justify-center">
+                      <Layers className="w-4 h-4" />
                     </div>
-
-                    <div className="my-auto py-4 flex flex-col items-center justify-center">
-                      <img
-                        src={activeModalCourse.thumbnail || `/assets/courses/${activeModalCourse.slug}.svg`}
-                        alt={activeModalCourse.title}
-                        className="max-h-44 object-contain filter drop-shadow-[0_15px_25px_rgba(0,0,0,0.12)]"
-                      />
-                    </div>
-
-                    <div className="border-t border-black/[0.08] pt-3 text-[10px] font-mono text-[#888888] uppercase tracking-widest">
-                      <span>VGM SOFT TECH · COIMBATORE CAMPUS</span>
-                    </div>
-
-                  </div>
-                </div>
-
-                {/* Right: Full Course Specification & Actions */}
-                <div className="lg:col-span-7 space-y-6">
-                  
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-3 py-1 rounded-full bg-[#1E9E54]/10 border border-[#1E9E54]/30 text-[#14723B] text-xs font-mono uppercase tracking-wider font-bold">
-                        {activeModalCourse.category}
-                      </span>
-                      <span className="px-3 py-1 rounded-full bg-black/[0.05] border border-black/10 text-[#555555] text-xs font-mono uppercase">
-                        {activeModalCourse.level}
-                      </span>
-                    </div>
-
-                    <h2 className="font-heading font-black text-3xl sm:text-4xl text-[#111111] tracking-tight leading-tight">
-                      {activeModalCourse.title}
+                    <h2 className="text-xl sm:text-2xl font-black text-slate-900 font-heading tracking-tight">
+                      {categoryName}
                     </h2>
-
-                    <p className="text-base text-[#444444] font-medium leading-snug">
-                      {activeModalCourse.headline}
-                    </p>
                   </div>
-
-                  <p className="text-sm text-[#666666] leading-relaxed font-light">
-                    {activeModalCourse.shortDescription}
-                  </p>
-
-                  {/* Highlights Grid */}
-                  <div className="grid grid-cols-2 gap-3 py-3 border-y border-black/[0.08]">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-[#888888] uppercase">DURATION &amp; PROJECTS</span>
-                      <p className="text-sm font-semibold text-[#111111]">
-                        {activeModalCourse.duration} · {activeModalCourse.liveProjectsCount} Client Apps
-                      </p>
-                    </div>
-
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-[#888888] uppercase">SALARY BENCHMARK</span>
-                      <p className="text-sm font-semibold text-[#1E9E54]">
-                        {activeModalCourse.averagePackage} AVG · {activeModalCourse.highestPackage} HIGH
-                      </p>
-                    </div>
-
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-[#888888] uppercase">DELIVERY MODE</span>
-                      <p className="text-sm font-semibold text-[#111111]">
-                        {activeModalCourse.mode}
-                      </p>
-                    </div>
-
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-[#888888] uppercase">NEXT BATCH</span>
-                      <p className="text-sm font-semibold text-[#D97706]">
-                        {activeModalCourse.nextBatch}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Tools Strip */}
-                  <div className="space-y-2">
-                    <span className="text-[10px] font-mono text-[#888888] uppercase tracking-widest block">
-                      CORE TECHNOLOGIES COVERED
-                    </span>
-                    <div className="flex flex-wrap gap-2">
-                      {activeModalCourse.tools.map((t) => (
-                        <span
-                          key={t}
-                          className="px-2.5 py-1 rounded-md bg-[#F0F2F4] border border-black/10 text-xs font-mono text-[#333333] font-medium"
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* CTAs */}
-                  <div className="pt-3 flex flex-wrap items-center gap-4">
-                    <Link
-                      to={`/courses/${activeModalCourse.slug}`}
-                      className="px-7 py-3.5 rounded-full bg-[#111111] hover:bg-[#1E9E54] text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2"
-                    >
-                      <span>Explore Detailed Curriculum</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-
-                    <Link
-                      to={`/enrol?course=${activeModalCourse.slug}`}
-                      className="px-7 py-3.5 rounded-full bg-[#1E9E54] hover:bg-[#14723B] text-white font-bold text-xs uppercase tracking-wider transition-all shadow-[0_4px_20px_rgba(30,158,84,0.3)] flex items-center gap-2"
-                    >
-                      <span>Enrol Online</span>
-                      <ArrowUpRight className="w-4 h-4" />
-                    </Link>
-                  </div>
-
+                  <span className="px-3 py-1 rounded-full bg-white border border-slate-200 text-xs font-mono font-bold text-slate-600">
+                    {categoryCourses.length} {categoryCourses.length === 1 ? 'Course' : 'Courses'}
+                  </span>
                 </div>
 
-              </div>
+                {/* 3-Column Card Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {categoryCourses.map((course, idx) => (
+                    <motion.div
+                      key={course.id}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.2) }}
+                      className="h-full"
+                    >
+                      <div className="group flex flex-col h-full bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs hover:shadow-[0_20px_45px_-12px_rgba(15,23,42,0.12)] hover:border-[#1E9E54]/50 hover:-translate-y-1 transition-all duration-200">
+                        {/* Course Banner */}
+                        <Link to={`/courses/${course.slug}`} className="relative block aspect-video bg-slate-100 overflow-hidden">
+                          {course.thumbnail ? (
+                            <img
+                              src={course.thumbnail}
+                              alt={course.title}
+                              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-[#E9F9EF] flex items-center justify-center text-[#1E9E54] font-heading font-bold text-sm">
+                              {course.title}
+                            </div>
+                          )}
 
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                          <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#0F172A]/85 backdrop-blur-xs text-white text-[11px] font-mono font-bold">
+                            {course.startingFeeFormatted || `₹${(course.startingFee || 40000).toLocaleString('en-IN')}`}
+                          </div>
 
-      {/* 5. Career Counseling Callout */}
-      <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-24">
-        <CinematicCard className="p-0 overflow-hidden">
-          <div className="rounded-3xl border border-black/5 bg-[#F7F8FA] p-8 sm:p-14 relative overflow-hidden shadow-xs">
-            
-            <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#1E9E54]/5 blur-[140px] pointer-events-none" />
+                          {course.badge && (
+                            <div className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-xs text-slate-800 text-[10px] font-extrabold uppercase tracking-wider shadow-2xs">
+                              {course.badge}
+                            </div>
+                          )}
+                        </Link>
 
-            <div className="max-w-2xl space-y-5 relative z-10">
-              <span className="font-mono text-xs uppercase tracking-widest text-[#1E9E54] font-bold flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#1E9E54] animate-pulse" />
-                <span>ACADEMIC &amp; CAREER ADVISING</span>
-              </span>
+                        {/* Card Body */}
+                        <div className="flex flex-col flex-1 p-5 gap-3">
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 text-slate-700">
+                              <Clock className="w-3 h-3 text-[#1E9E54]" />
+                              <span>{course.duration || `${course.durationWeeks || 6} Weeks`}</span>
+                            </span>
+                            <span className="px-2.5 py-1 rounded-md bg-emerald-50 text-[#14723B] border border-emerald-200/70">
+                              {course.level || 'Beginner'}
+                            </span>
+                          </div>
 
-              <CinematicTextReveal
-                text="Unsure which engineering track fits your background?"
-                tag="h2"
-                className="text-3xl sm:text-4xl font-black text-[#111111] tracking-tight leading-tight"
-              />
+                          <Link to={`/courses/${course.slug}`}>
+                            <h3 className="text-lg font-extrabold text-slate-900 leading-snug group-hover:text-[#1E9E54] transition-colors font-heading">
+                              {course.title}
+                            </h3>
+                          </Link>
 
-              <p className="text-[#555555] text-sm sm:text-base font-light leading-relaxed">
-                Schedule a 1-on-1 counseling consultation with senior staff developers at our Coimbatore campus. We analyze your degree stream, programming familiarity, and market hiring demand to guide your roadmap.
-              </p>
+                          <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed flex-1 line-clamp-2">
+                            {course.shortDescription || course.headline}
+                          </p>
 
-              <div className="pt-2 flex flex-wrap items-center gap-4">
-                <LusionMagnetic strength={8}>
-                  <a
-                    href="https://wa.me/919345615913?text=Hi%20VGM%20Skill%20Hub,%20I%20would%20like%20guidance%20on%20choosing%20the%20right%20course"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="lusion-cta-btn !bg-[#1E9E54]"
-                  >
-                    <span className="cta-dot !bg-white" />
-                    <span className="cta-text">WhatsApp Senior Counselor (+91 9345615913)</span>
-                    <span className="cta-arrow">
-                      <ArrowUpRight className="w-4 h-4" />
-                    </span>
-                  </a>
-                </LusionMagnetic>
+                          {Array.isArray(course.tools) && course.tools.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {course.tools.slice(0, 3).map(tool => (
+                                <span
+                                  key={tool}
+                                  className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-medium font-mono"
+                                >
+                                  {tool}
+                                </span>
+                              ))}
+                            </div>
+                          )}
 
-                <LusionMagnetic strength={6}>
-                  <Link
-                    to="/about"
-                    className="px-6 py-3.5 rounded-full bg-white hover:bg-black/5 border border-black/10 text-[#111111] font-semibold text-xs uppercase tracking-wider transition-all inline-block"
-                  >
-                    Campus Location &amp; Contact
-                  </Link>
-                </LusionMagnetic>
-              </div>
-            </div>
+                          {/* Footer Actions */}
+                          <div className="pt-3 mt-1 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 truncate">
+                              <MapPin className="w-3 h-3 shrink-0 text-slate-400" />
+                              <span className="truncate">
+                                {course.mode ? course.mode.split('(')[0].trim() : 'Hybrid'}
+                              </span>
+                            </span>
 
+                            <div className="flex items-center gap-2 shrink-0">
+                              <Link
+                                to={`/enrol?course=${course.slug}`}
+                                className="px-3 py-1.5 rounded-lg bg-[#1E9E54] hover:bg-[#14723B] text-white text-xs font-bold transition-colors"
+                              >
+                                Enrol
+                              </Link>
+                              <Link
+                                to={`/courses/${course.slug}`}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors"
+                              >
+                                <span>Details</span>
+                                <ArrowRight className="w-3 h-3" />
+                              </Link>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              </section>
+            ))}
           </div>
-        </CinematicCard>
-      </section>
-
+        )}
+      </div>
     </div>
   );
 };

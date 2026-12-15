@@ -89,12 +89,20 @@ export const CoursePurchaseModal: React.FC<CoursePurchaseModalProps> = ({
   const builderFee = course.tierPricing?.builder?.fee || course.plans?.builder?.fee || 9999;
   const professionalFee = course.tierPricing?.professional?.fee || course.plans?.professional?.fee || 14999;
 
+  const formatTierDuration = (tier: { label?: string; weeks?: number } | undefined, fallback: string) => {
+    const base = (tier?.label || fallback).trim();
+    if (tier?.weeks && !base.toLowerCase().includes('week')) {
+      return `${base} (${tier.weeks} Weeks)`.toUpperCase();
+    }
+    return base.toUpperCase();
+  };
+
   const tiers = [
     {
       id: 'explorer' as const,
       name: 'Explorer',
-      duration: '1 MONTH',
-      durationMonths: 1,
+      duration: formatTierDuration(course.tierPricing?.explorer, '1 Month'),
+      durationMonths: course.tierPricing?.explorer?.months || 1,
       fee: explorerFee,
       recommended: false,
       features: [
@@ -109,8 +117,8 @@ export const CoursePurchaseModal: React.FC<CoursePurchaseModalProps> = ({
     {
       id: 'builder' as const,
       name: 'Builder',
-      duration: '2 MONTHS',
-      durationMonths: 2,
+      duration: formatTierDuration(course.tierPricing?.builder, '2 Months'),
+      durationMonths: course.tierPricing?.builder?.months || 2,
       fee: builderFee,
       recommended: true,
       features: [
@@ -125,8 +133,8 @@ export const CoursePurchaseModal: React.FC<CoursePurchaseModalProps> = ({
     {
       id: 'professional' as const,
       name: 'Professional',
-      duration: '3 MONTHS',
-      durationMonths: 3,
+      duration: formatTierDuration(course.tierPricing?.professional, '3 Months'),
+      durationMonths: course.tierPricing?.professional?.months || 3,
       fee: professionalFee,
       recommended: false,
       features: [

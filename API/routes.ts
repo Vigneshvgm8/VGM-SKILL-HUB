@@ -16,6 +16,7 @@ import {
   verifyPaymentSchema,
   validateCouponSchema,
   adminLoginSchema,
+  staffLoginSchema,
   studentLoginSchema,
   studentProgressSchema,
   projectSubmitSchema,
@@ -27,10 +28,19 @@ import {
   projectReviewSchema,
   enrolmentStatusSchema
 } from './validators.js';
-import { requireAdmin, verifyAdminPassword, generateAdminToken } from './auth.js';
+import {
+  requireAdmin,
+  requireSuperAdmin,
+  requireMenuPermission,
+  verifyAdminPassword,
+  generateAdminToken
+} from './auth.js';
+import { RbacLeadsDB, verifyPasswordHash } from './rbacLeadsDb.js';
+import { rbacLeadsRouter } from './rbacLeadsRoutes.js';
 import { handleSecureUpload, handleSecureFileServe } from './upload.js';
 
 export const apiRouter = Router();
+apiRouter.use(rbacLeadsRouter);
 
 // Standard plan prices in INR
 const PLAN_PRICES: Record<string, { name: string; fee: number }> = {
@@ -144,8 +154,11 @@ apiRouter.post('/create-order', apiRateLimiter, validateBody(createOrderSchema),
     let baseAmount: number;
     let resolvedPlanName = customPlanName;
 
-    if (enrolmentType === 'course') {
-      // 1. Course Purchase: Resolve 3-Tier Course Price (Image 3)
+    if (course && (course as any).tierPricingEnabled === false) {
+      baseAmount = course.startingFee || 40000;
+      resolvedPlanName = customPlanName || `${course.title} (${course.duration || '6 Weeks'})`;
+    } else if (enrolmentType === 'course') {
+      // 1. Course Purchase: Resolve 3-Tier Course Price
       const tierKey = (planId?.toLowerCase().includes('prof') ? 'professional' :
                        planId?.toLowerCase().includes('build') ? 'builder' : 'explorer') as 'explorer' | 'builder' | 'professional';
       const courseTierFee = course?.tierPricing?.[tierKey]?.fee;
@@ -154,11 +167,15 @@ apiRouter.post('/create-order', apiRateLimiter, validateBody(createOrderSchema),
       baseAmount = courseTierFee || coursePlanFee || defaultCourseFees[tierKey];
       resolvedPlanName = customPlanName || (tierKey === 'professional' ? 'Professional (3 Months)' : tierKey === 'builder' ? 'Builder (2 Months)' : 'Explorer (1 Month)');
     } else {
-      // 2. Internship Enrolment: Resolve Internship Plan Price (Image 1)
+      // 2. Internship Enrolment: Prefer course-specific tierPricing if enabled, else global plans
+      const tierKey = (planId?.toLowerCase().includes('prof') ? 'professional' :
+                       planId?.toLowerCase().includes('build') ? 'builder' :
+                       planId?.toLowerCase().includes('expl') ? 'explorer' : null) as 'explorer' | 'builder' | 'professional' | null;
+      const courseTierFee = tierKey ? course?.tierPricing?.[tierKey]?.fee : undefined;
       const currentPlans = DB.getPlans();
       const plan = currentPlans[planId];
       resolvedPlanName = customPlanName || plan?.name || 'Explorer';
-      baseAmount = plan ? plan.fee : (typeof customFee === 'number' && customFee >= 1 ? customFee : 1500);
+      baseAmount = courseTierFee || (plan ? plan.fee : (typeof customFee === 'number' && customFee >= 1 ? customFee : 1500));
     }
 
     const cleanMobile = student.mobile.replace(/\D/g, '');
@@ -278,6 +295,13 @@ apiRouter.post('/create-order', apiRateLimiter, validateBody(createOrderSchema),
       }
     }
 
+    // Auto-match & convert any CONTACTED lead with the same normalized mobile number
+    if (updatedPending?.student?.mobile) {
+      await RbacLeadsDB.autoConvertLeadByMobile(updatedPending.student.mobile, updatedPending.id).catch(err =>
+        console.error('[LEADS AUTO-CONVERT ERROR] create-order:', err)
+      );
+    }
+
     return res.json({
       success: true,
       orderId: rzpOrderId,
@@ -346,6 +370,11 @@ apiRouter.post('/verify-payment', apiRateLimiter, validateBody(verifyPaymentSche
     // Send emails safely in background
     if (updated) {
       Mailer.sendEnrolmentConfirmation(updated).catch(err => console.error('Email confirmation error:', err));
+      if (updated.student?.mobile) {
+        await RbacLeadsDB.autoConvertLeadByMobile(updated.student.mobile, updated.id).catch(err =>
+          console.error('[LEADS AUTO-CONVERT ERROR] verify-payment:', err)
+        );
+      }
     }
 
     return res.json({
@@ -444,14 +473,70 @@ apiRouter.get('/enrolment/:id', publicRateLimiter, async (req, res) => {
   res.json({ enrolment });
 });
 
-// 8. POST /api/admin/login (Auth Rate Limited with Exponential Backoff)
-apiRouter.post('/admin/login', authRateLimiter, validateBody(adminLoginSchema), (req, res) => {
-  const { password } = req.body;
+// 8. POST /api/admin/login (Super Admin password OR Staff email + password)
+apiRouter.post('/admin/login', authRateLimiter, validateBody(staffLoginSchema), async (req, res) => {
+  const { email, password } = req.body;
 
+  // Staff or DB Super Admin login with email + password
+  if (email) {
+    try {
+      const user = await RbacLeadsDB.getUserByEmail(email);
+      if (!user) {
+        recordAuthFailure(req, 'admin');
+        return res.status(401).json({ success: false, error: 'Invalid email or password.' });
+      }
+      if (!user.isActive) {
+        recordAuthFailure(req, 'admin');
+        return res.status(403).json({
+          success: false,
+          error: 'Your staff account has been deactivated. Contact Super Admin.'
+        });
+      }
+      if (!verifyPasswordHash(password, user.passwordHash)) {
+        recordAuthFailure(req, 'admin');
+        return res.status(401).json({ success: false, error: 'Invalid email or password.' });
+      }
+
+      recordAuthSuccess(req, 'admin');
+      const permissions = user.role === 'super_admin' ? [] : await RbacLeadsDB.getPermissionsForUser(user.id);
+      const token = generateAdminToken({
+        userId: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        tokenVersion: user.tokenVersion
+      });
+      return res.json({
+        success: true,
+        token,
+        user: {
+          userId: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          permissions
+        }
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: 'Authentication service error.' });
+    }
+  }
+
+  // Legacy Super Admin password login
   if (verifyAdminPassword(password) || (typeof password === 'string' && verifyAdminPassword(password.trim()))) {
     recordAuthSuccess(req, 'admin');
     const token = generateAdminToken();
-    return res.json({ success: true, token });
+    return res.json({
+      success: true,
+      token,
+      user: {
+        userId: 'super_admin',
+        name: 'Super Admin',
+        email: 'admin@vgmsofttech.com',
+        role: 'super_admin',
+        permissions: []
+      }
+    });
   }
 
   recordAuthFailure(req, 'admin');
@@ -465,8 +550,8 @@ apiRouter.get('/admin/settings', requireAdmin, (_req, res) => {
   });
 });
 
-// 8c. PUT /api/admin/settings — update enrolment limit (admin only)
-apiRouter.put('/admin/settings', requireAdmin, (req, res) => {
+// 8c. PUT /api/admin/settings — update enrolment limit (Super Admin only)
+apiRouter.put('/admin/settings', requireSuperAdmin, (req, res) => {
   const { enrolmentLimit } = req.body;
   if (typeof enrolmentLimit !== 'number' || enrolmentLimit < 1 || enrolmentLimit > 10000) {
     return res.status(400).json({ success: false, error: 'enrolmentLimit must be a number between 1 and 10000.' });
@@ -476,8 +561,8 @@ apiRouter.put('/admin/settings', requireAdmin, (req, res) => {
   res.json({ success: true, enrolmentLimit: DB.getEnrolmentLimit() });
 });
 
-// 9. GET /api/admin/stats
-apiRouter.get('/admin/stats', requireAdmin, async (_req, res) => {
+// 9. GET /api/admin/stats (Super Admin only)
+apiRouter.get('/admin/stats', requireSuperAdmin, async (_req, res) => {
   if (SupabaseService.isAvailable()) {
     try {
       const remote = await SupabaseService.getEnrolments();
@@ -532,7 +617,7 @@ apiRouter.get('/admin/stats', requireAdmin, async (_req, res) => {
 });
 
 // 10. GET /api/admin/enrolments (with search and filters)
-apiRouter.get('/admin/enrolments', requireAdmin, async (req, res) => {
+apiRouter.get('/admin/enrolments', requireMenuPermission('enrolments', 'view'), async (req, res) => {
   if (SupabaseService.isAvailable()) {
     try {
       const remote = await SupabaseService.getEnrolments();
@@ -579,7 +664,7 @@ apiRouter.get('/admin/enrolments', requireAdmin, async (req, res) => {
 });
 
 // 11. GET /api/admin/enrolments/export-csv
-apiRouter.get('/admin/export-csv', requireAdmin, (_req, res) => {
+apiRouter.get('/admin/export-csv', requireMenuPermission('enrolments', 'view'), (_req, res) => {
   const enrolments = DB.getEnrolments();
 
   const headers = [
@@ -644,7 +729,7 @@ apiRouter.get('/admin/export-csv', requireAdmin, (_req, res) => {
 });
 
 // 12. Coupon Management Routes
-apiRouter.get('/admin/coupons', requireAdmin, async (_req, res) => {
+apiRouter.get('/admin/coupons', requireMenuPermission('coupons', 'view'), async (_req, res) => {
   if (SupabaseService.isAvailable()) {
     try {
       const remote = await SupabaseService.getCoupons();
@@ -656,7 +741,7 @@ apiRouter.get('/admin/coupons', requireAdmin, async (_req, res) => {
   res.json({ coupons: DB.getCoupons() });
 });
 
-apiRouter.post('/admin/coupons', requireAdmin, validateBody(couponCreateSchema), async (req, res) => {
+apiRouter.post('/admin/coupons', requireMenuPermission('coupons', 'create'), validateBody(couponCreateSchema), async (req, res) => {
   const { code, discountType, discountValue, expiresAt, usageLimit, description } = req.body;
 
   const existing = DB.getCouponByCode(code);
@@ -677,7 +762,7 @@ apiRouter.post('/admin/coupons', requireAdmin, validateBody(couponCreateSchema),
   res.json({ success: true, coupon: newCoupon });
 });
 
-apiRouter.patch('/admin/coupons/:id', requireAdmin, validateBody(couponUpdateSchema), async (req, res) => {
+apiRouter.patch('/admin/coupons/:id', requireMenuPermission('coupons', 'edit'), validateBody(couponUpdateSchema), async (req, res) => {
   const updated = await DB.updateCoupon(req.params.id, req.body);
   if (!updated) {
     return res.status(404).json({ error: 'Coupon not found' });
@@ -685,7 +770,7 @@ apiRouter.patch('/admin/coupons/:id', requireAdmin, validateBody(couponUpdateSch
   res.json({ success: true, coupon: updated });
 });
 
-apiRouter.delete('/admin/coupons/:id', requireAdmin, async (req, res) => {
+apiRouter.delete('/admin/coupons/:id', requireMenuPermission('coupons', 'delete'), async (req, res) => {
   const success = await DB.deleteCoupon(req.params.id);
   if (!success) {
     return res.status(404).json({ error: 'Coupon not found' });
@@ -714,7 +799,7 @@ apiRouter.get('/courses/:slug', publicRateLimiter, (req, res) => {
   res.json({ course });
 });
 
-apiRouter.post('/admin/courses', requireAdmin, validateBody(courseCreateSchema), (req, res) => {
+apiRouter.post('/admin/courses', requireMenuPermission('courses', 'create'), validateBody(courseCreateSchema), (req, res) => {
   try {
     const course = DB.createCourse(req.body);
     res.json({ success: true, course });
@@ -723,7 +808,7 @@ apiRouter.post('/admin/courses', requireAdmin, validateBody(courseCreateSchema),
   }
 });
 
-apiRouter.put('/admin/courses/:id', requireAdmin, (req, res) => {
+apiRouter.put('/admin/courses/:id', requireMenuPermission('courses', 'edit'), (req, res) => {
   try {
     const updated = DB.updateCourse(req.params.id, req.body);
     if (!updated) {
@@ -735,7 +820,7 @@ apiRouter.put('/admin/courses/:id', requireAdmin, (req, res) => {
   }
 });
 
-apiRouter.delete('/admin/courses/:id', requireAdmin, async (req, res) => {
+apiRouter.delete('/admin/courses/:id', requireMenuPermission('courses', 'delete'), async (req, res) => {
   try {
     const success = await DB.deleteCourse(req.params.id);
     if (!success) {
@@ -747,15 +832,36 @@ apiRouter.delete('/admin/courses/:id', requireAdmin, async (req, res) => {
   }
 });
 
+apiRouter.post('/admin/courses/bulk-delete', requireMenuPermission('courses', 'delete'), async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body?.ids)
+      ? req.body.ids.filter((id: unknown): id is string => typeof id === 'string' && id.trim().length > 0)
+      : [];
+
+    if (ids.length === 0) {
+      return res.status(400).json({ error: 'No course IDs provided' });
+    }
+
+    const deletedCount = await DB.deleteCoursesBulk(ids);
+    if (deletedCount === 0) {
+      return res.status(404).json({ error: 'No matching courses found' });
+    }
+
+    res.json({ success: true, deletedCount });
+  } catch (err: any) {
+    res.status(500).json({ error: 'Error deleting courses in bulk' });
+  }
+});
+
 // 13.5. Dynamic Plan & Tuition Management Routes
-apiRouter.get('/admin/plans', requireAdmin, (_req, res) => {
+apiRouter.get('/admin/plans', requireMenuPermission('plans', 'view'), (_req, res) => {
   res.json({
     success: true,
     plans: DB.getPlans()
   });
 });
 
-apiRouter.put('/admin/plans/:id', requireAdmin, (req, res) => {
+apiRouter.put('/admin/plans/:id', requireMenuPermission('plans', 'edit'), (req, res) => {
   try {
     const updated = DB.updatePlan(req.params.id, req.body);
     if (!updated) {
@@ -871,7 +977,7 @@ apiRouter.post('/upload', apiRateLimiter, handleSecureUpload);
 apiRouter.get('/files/:filename', publicRateLimiter, handleSecureFileServe);
 
 // 16. Enrolment Status Update Route (Admin)
-apiRouter.patch('/admin/enrolments/:id/status', requireAdmin, validateBody(enrolmentStatusSchema), async (req, res) => {
+apiRouter.patch('/admin/enrolments/:id/status', requireMenuPermission('enrolments', 'edit'), validateBody(enrolmentStatusSchema), async (req, res) => {
   const { status } = req.body;
   const updated = DB.updateEnrolmentPaymentStatus(req.params.id, status);
   if (!updated) {
@@ -896,7 +1002,7 @@ apiRouter.patch('/admin/enrolments/:id/status', requireAdmin, validateBody(enrol
 });
 
 // Enrolment Deletion Route (Admin - Permanent)
-apiRouter.delete('/admin/enrolments/:id', requireAdmin, async (req, res) => {
+apiRouter.delete('/admin/enrolments/:id', requireMenuPermission('enrolments', 'delete'), async (req, res) => {
   try {
     const success = await DB.deleteEnrolment(req.params.id);
     if (!success) {
@@ -940,7 +1046,7 @@ apiRouter.get('/certificates/:id', publicRateLimiter, async (req, res) => {
   });
 });
 
-apiRouter.get('/admin/certificates', requireAdmin, async (req, res) => {
+apiRouter.get('/admin/certificates', requireMenuPermission('certificates', 'view'), async (req, res) => {
   if (SupabaseService.isAvailable()) {
     try {
       const remote = await SupabaseService.getCertificates();
@@ -963,7 +1069,7 @@ apiRouter.get('/admin/certificates', requireAdmin, async (req, res) => {
   res.json({ success: true, certificates: list });
 });
 
-apiRouter.post('/admin/certificates', requireAdmin, validateBody(certificateCreateSchema), (req, res) => {
+apiRouter.post('/admin/certificates', requireMenuPermission('certificates', 'create'), validateBody(certificateCreateSchema), (req, res) => {
   try {
     const id = req.body.id || req.body.certId;
     const newCert = DB.createCertificate({ ...req.body, id });
@@ -973,7 +1079,7 @@ apiRouter.post('/admin/certificates', requireAdmin, validateBody(certificateCrea
   }
 });
 
-apiRouter.patch('/admin/certificates/:id', requireAdmin, validateBody(certificateUpdateSchema), (req, res) => {
+apiRouter.patch('/admin/certificates/:id', requireMenuPermission('certificates', 'edit'), validateBody(certificateUpdateSchema), (req, res) => {
   try {
     const updated = DB.updateCertificate(req.params.id, req.body);
     if (!updated) {
@@ -985,7 +1091,7 @@ apiRouter.patch('/admin/certificates/:id', requireAdmin, validateBody(certificat
   }
 });
 
-apiRouter.delete('/admin/certificates/:id', requireAdmin, async (req, res) => {
+apiRouter.delete('/admin/certificates/:id', requireMenuPermission('certificates', 'delete'), async (req, res) => {
   try {
     const success = await DB.deleteCertificate(req.params.id);
     if (!success) {
@@ -998,12 +1104,12 @@ apiRouter.delete('/admin/certificates/:id', requireAdmin, async (req, res) => {
 });
 
 // 18. Project Submission & Mentorship Evaluation Routes (Admin)
-apiRouter.get('/admin/projects', requireAdmin, (_req, res) => {
+apiRouter.get('/admin/projects', requireMenuPermission('projects', 'view'), (_req, res) => {
   const projects = DB.getAllProjectSubmissions();
   res.json({ success: true, projects });
 });
 
-apiRouter.post('/admin/projects/:enrolmentId/review', requireAdmin, validateBody(projectReviewSchema), (req, res) => {
+apiRouter.post('/admin/projects/:enrolmentId/review', requireMenuPermission('projects', 'edit'), validateBody(projectReviewSchema), (req, res) => {
   const { status, feedback, score, reviewerName } = req.body;
   const updated = DB.reviewStudentProject(req.params.enrolmentId, {
     status,

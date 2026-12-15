@@ -121,10 +121,62 @@ export const EnrolPage: React.FC = () => {
 
   const selectedCourse: CourseItem | null = coursesList.find(c => c.slug === selectedCourseSlug) || coursesList[0] || null;
 
-  // Course-specific plans
-  const coursePlans = (!selectedCourse || selectedCourse.id === 'ai-mobile-app' || selectedCourse.slug === 'ai-mobile-app')
-    ? livePlans
-    : (selectedCourse.plans || livePlans);
+  // Course-specific plans (respects single-price mode, custom tierPricing, and filters internal _ keys)
+  const coursePlans: Record<string, PlanInfo> = React.useMemo(() => {
+    if (!selectedCourse) return livePlans;
+
+    if ((selectedCourse as any).tierPricingEnabled === false) {
+      const fee = selectedCourse.startingFee || 40000;
+      const duration = selectedCourse.duration || `${selectedCourse.durationWeeks || 6} Weeks`;
+      return {
+        standard: {
+          id: 'standard',
+          name: `${selectedCourse.title} (${duration})`,
+          duration,
+          durationMonths: Math.max(1, Math.round((selectedCourse.durationWeeks || 6) / 4)),
+          weeksTotal: selectedCourse.durationWeeks || 6,
+          fee,
+          feeFormatted: selectedCourse.startingFeeFormatted || `₹${fee.toLocaleString('en-IN')}`,
+          recommended: true,
+          outcome: selectedCourse.shortDescription || 'Hands-on live project training and mentorship.',
+          certificateType: 'Official Experience Letter & Certificate',
+          liveProjectRole: 'Own live project modules under senior mentor review.',
+          features: selectedCourse.highlights || []
+        }
+      };
+    }
+
+    if (selectedCourse.tierPricing) {
+      const tp = selectedCourse.tierPricing;
+      const result: Record<string, PlanInfo> = {};
+      (['explorer', 'builder', 'professional'] as const).forEach((key) => {
+        const base = livePlans[key] || PROGRAM_PLANS[key];
+        const tier = tp[key];
+        if (!base) return;
+        const fee = tier?.fee || base.fee;
+        const label = tier?.label || base.duration;
+        const weeks = tier?.weeks || base.weeksTotal;
+        result[key] = {
+          ...base,
+          name: `${base.name.split('(')[0].trim()} (${label})`,
+          duration: label,
+          weeksTotal: weeks,
+          fee,
+          feeFormatted: `₹${fee.toLocaleString('en-IN')}`
+        };
+      });
+      if (Object.keys(result).length > 0) return result;
+    }
+
+    const rawPlans = selectedCourse.plans || livePlans;
+    const filtered: Record<string, PlanInfo> = {};
+    Object.keys(rawPlans).forEach((k) => {
+      if (!k.startsWith('_') && rawPlans[k] && typeof rawPlans[k] === 'object' && 'fee' in rawPlans[k]) {
+        filtered[k] = rawPlans[k];
+      }
+    });
+    return Object.keys(filtered).length > 0 ? filtered : livePlans;
+  }, [selectedCourse, livePlans]);
   const planKeys = Object.keys(coursePlans);
 
   // Step 1: Plan selection & Coupon
@@ -477,7 +529,7 @@ export const EnrolPage: React.FC = () => {
             </div>
 
             {/* Selectable Plan Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className={`grid grid-cols-1 gap-4 ${Object.values(coursePlans).length === 1 ? 'md:grid-cols-1 max-w-md' : 'md:grid-cols-3'}`}>
               {Object.values(coursePlans).map((p) => {
                 const isSelected = selectedPlanId === p.id;
                 return (

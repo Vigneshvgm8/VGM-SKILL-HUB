@@ -8,9 +8,9 @@ export interface CourseCurriculumModule {
 }
 
 export interface CourseTierPricing {
-  explorer: { months: number; fee: number; label: string };
-  builder: { months: number; fee: number; label: string };
-  professional: { months: number; fee: number; label: string };
+  explorer: { months: number; weeks?: number; fee: number; label: string };
+  builder: { months: number; weeks?: number; fee: number; label: string };
+  professional: { months: number; weeks?: number; fee: number; label: string };
 }
 
 export interface CoursePlanTier {

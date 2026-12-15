@@ -143,20 +143,20 @@ export const Footer: React.FC = () => {
             <h4 className="text-[#14723B] uppercase tracking-widest text-[11px] font-mono font-bold">
               CURRICULUM TRACKS
             </h4>
-            <ul className="space-y-2 text-xs sm:text-sm">
-              {courses.length > 0 ? courses.map((course, idx) => (
+            <ul className="space-y-2.5 text-xs sm:text-sm">
+              {courses.length > 0 ? Array.from(new Set(courses.map(c => c.category).filter(Boolean))).map((category, idx) => (
                 <motion.li
-                  key={course.id}
+                  key={category}
                   initial={{ opacity: 0, x: -10 }}
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: false, amount: 0.1 }}
                   transition={{ duration: 0.4, delay: idx * 0.05 }}
                 >
                   <Link 
-                    to={`/courses/${course.slug}`} 
-                    className="text-[#666666] hover:text-[#1E9E54] hover:translate-x-1 transition-all line-clamp-1 block"
+                    to={`/courses?category=${encodeURIComponent(category)}`} 
+                    className="text-[#666666] hover:text-[#1E9E54] hover:translate-x-1 transition-all line-clamp-1 block font-medium"
                   >
-                    {course.title}
+                    {category}
                   </Link>
                 </motion.li>
               )) : (

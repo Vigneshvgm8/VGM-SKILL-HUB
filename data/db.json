@@ -1,33 +1,36 @@
 {
-  "counter": 13,
+  "counter": 16,
   "enrolments": [
     {
+      "id": "VGM-2026-0041",
+      "enrollmentNumber": "VGM-2026-0041",
       "enrolmentType": "internship",
-      "courseId": "ai-mobile-app",
-      "courseTitle": "AI Mobile App",
+      "courseId": null,
+      "courseTitle": "APP Development (Avinashilingam College Internship)",
       "planId": "builder",
-      "planName": "Builder",
-      "batchId": "nov-2026-batch-1",
-      "batchLabel": "Nov 2026 Batch",
+      "planName": "Explorer (1 Month)",
+      "batchId": "nov-morning",
+      "batchLabel": "November 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
       "student": {
-        "fullName": "Test Student",
-        "email": "test@example.com",
-        "mobile": "9876543210",
-        "dob": "",
+        "fullName": "Safrina S",
+        "email": "safrinasuresh@gmail.com",
+        "mobile": "7708226565",
+        "dob": "2006-01-13",
         "city": "Coimbatore",
-        "college": "PSG Tech",
-        "degreeStream": "BE CSE",
-        "yearOfStudy": "3rd Year",
+        "college": "Avinashilingam Institute for Home Science And Higher Education For Women",
+        "degreeStream": "B.E. Artificial Intelligent and Data Science",
+        "yearOfStudy": "Final Year Undergraduate (4th Year)",
         "languages": [
-          "Dart"
+          "HTML / CSS",
+          "JavaScript / TypeScript"
         ],
-        "referralSource": "Direct"
+        "referralSource": "Friend / Senior / Alumni"
       },
       "assessment": {
         "score": 0,
         "total": 5,
         "answers": {},
-        "completedAt": "2026-11-25T13:28:15.849Z"
+        "completedAt": "2026-12-11T12:07:56.077+00:00"
       },
       "pricing": {
         "baseAmount": 1800,
@@ -38,391 +41,3891 @@
       },
       "payment": {
         "status": "pending",
-        "orderId": "order_U4QOGA1TsvtC76"
+        "orderId": "order_UAjZJqnXJ3Dx72"
       },
-      "id": "VGM-2026-0013",
-      "enrollmentNumber": "VGM-2026-0013",
-      "createdAt": "2026-11-25T13:28:15.852Z",
-      "updatedAt": "2026-11-25T13:28:16.149Z"
+      "completedWeeks": [],
+      "createdAt": "2026-12-11T12:07:56.078+00:00",
+      "updatedAt": "2026-12-11T12:07:56.336+00:00"
+    },
+    {
+      "id": "VGM-2026-0040",
+      "enrollmentNumber": "VGM-2026-0040",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "APP Development (Avinashilingam College Internship)",
+      "planId": "builder",
+      "planName": "Explorer (1 Month)",
+      "batchId": "nov-morning",
+      "batchLabel": "November 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
+      "student": {
+        "fullName": "Pratigsaa S",
+        "email": "pratigsaa22@gmail.com",
+        "mobile": "7845813451",
+        "dob": "2006-03-22",
+        "city": "Coimbatore",
+        "college": "Avinashillingam Institute for home science and higher education for women",
+        "degreeStream": "B.E Artificial intelligence and Data science",
+        "yearOfStudy": "Final Year Undergraduate (4th Year)",
+        "languages": [
+          "Python",
+          "HTML / CSS",
+          "JavaScript / TypeScript"
+        ],
+        "referralSource": "Friend / Senior / Alumni"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-12-11T11:57:37.458+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "pending",
+        "orderId": "order_UAjOQg5WSYkotB"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-12-11T11:57:37.458+00:00",
+      "updatedAt": "2026-12-11T11:57:37.793+00:00"
+    },
+    {
+      "id": "VGM-2026-0039",
+      "enrollmentNumber": "VGM-2026-0039",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "dec-morning",
+      "batchLabel": "December 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
+      "student": {
+        "fullName": "Uma Mageswari K",
+        "email": "umamageswari14067@gmail.com",
+        "mobile": "7358377825",
+        "dob": "2006-09-14",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna engineering College",
+        "degreeStream": "B. Tech IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python",
+          "C / C++",
+          "Java"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-30T08:31:10.714+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U6K01ozwuTvV3Q",
+        "paidAt": "2026-11-30T08:48:49.222+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-30T08:31:10.714+00:00",
+      "updatedAt": "2026-11-30T08:48:49.223+00:00"
+    },
+    {
+      "id": "VGM-2026-0038",
+      "enrollmentNumber": "VGM-2026-0038",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "dec-morning",
+      "batchLabel": "December 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
+      "student": {
+        "fullName": "Nithesh Sy",
+        "email": "synithesh91@gmail.com",
+        "mobile": "9677560214",
+        "dob": "2006-09-27",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna Engineering College",
+        "degreeStream": "B.Tech IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python",
+          "Java",
+          "C / C++"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-30T08:26:21.718+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U6JuwQgY63jGhe",
+        "paidAt": "2026-11-30T08:49:08.763+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-30T08:26:21.719+00:00",
+      "updatedAt": "2026-11-30T08:49:08.764+00:00"
+    },
+    {
+      "id": "VGM-2026-0037",
+      "enrollmentNumber": "VGM-2026-0037",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "nov-evening",
+      "batchLabel": "November 2026 Batch — Evening (5:00 PM – 8:30 PM IST)",
+      "student": {
+        "fullName": "Sakthivel M",
+        "email": "sakthivel.2405125@srec.ac.in",
+        "mobile": "9787970338",
+        "dob": "2006-06-23",
+        "city": "Coimbatore",
+        "college": "Sri ramakrishna engineering college",
+        "degreeStream": "B.TECH IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T16:11:17.745+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "pending",
+        "orderId": "order_U4TASnN3vUZsPz",
+        "paidAt": "2026-11-30T07:46:50.303+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T16:11:17.745+00:00",
+      "updatedAt": "2026-11-30T07:47:04.67+00:00"
+    },
+    {
+      "id": "VGM-2026-0036",
+      "enrollmentNumber": "VGM-2026-0036",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "nov-morning",
+      "batchLabel": "November 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
+      "student": {
+        "fullName": "Dilip T S",
+        "email": "dilipshanmugam247@gmail.com",
+        "mobile": "8072990204",
+        "dob": "2007-05-31",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna Engineering College",
+        "degreeStream": "B.tech IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python",
+          "Java",
+          "C / C++"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:56:43.034+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U4Sv3xt1BOIViR",
+        "paidAt": "2026-11-30T07:43:13.428+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:56:43.035+00:00",
+      "updatedAt": "2026-11-30T07:43:13.472+00:00"
+    },
+    {
+      "id": "VGM-2026-0035",
+      "enrollmentNumber": "VGM-2026-0035",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "dec-morning",
+      "batchLabel": "December 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
+      "student": {
+        "fullName": "SUTHAMATHI U",
+        "email": "suthamathi.2405150@srec.ac.in",
+        "mobile": "7338787106",
+        "dob": "2006-10-07",
+        "city": "COIMBATORE",
+        "college": "SRI RAMAKRISHNA ENGINEERING COLLEGE",
+        "degreeStream": "BTECH INFORMATION TECHNOLOGY",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python",
+          "Java",
+          "C / C++",
+          "HTML / CSS"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:39:31.686+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U4ScuBzM12Ynvz",
+        "paidAt": "2026-11-30T07:43:41.624+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:39:31.687+00:00",
+      "updatedAt": "2026-11-30T07:43:41.624+00:00"
+    },
+    {
+      "id": "VGM-2026-0034",
+      "enrollmentNumber": "VGM-2026-0034",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "nov-morning",
+      "batchLabel": "November 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
+      "student": {
+        "fullName": "Poorani R",
+        "email": "poorani.2405109@srec.ac.in",
+        "mobile": "7092369796",
+        "dob": "2006-11-24",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna Engineering College",
+        "degreeStream": "B Tech IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Java",
+          "C / C++",
+          "HTML / CSS",
+          "JavaScript / TypeScript",
+          "Python"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:38:30.539+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U4SbpXHU9yTowf",
+        "paidAt": "2026-11-30T07:45:13.681+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:38:30.539+00:00",
+      "updatedAt": "2026-11-30T07:45:13.687+00:00"
+    },
+    {
+      "id": "VGM-2026-0033",
+      "enrollmentNumber": "VGM-2026-0033",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "nov-evening",
+      "batchLabel": "November 2026 Batch — Evening (5:00 PM – 8:30 PM IST)",
+      "student": {
+        "fullName": "A Sameer",
+        "email": "sameercalisthetics2k6@gmail.com",
+        "mobile": "9486818906",
+        "dob": "2006-09-08",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna Engineering College",
+        "degreeStream": "B.Tech IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python",
+          "Java",
+          "HTML / CSS",
+          "C / C++"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:38:24.536+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U4SbiviQ2tl8Qa",
+        "paidAt": "2026-11-30T07:43:04.281+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:38:24.536+00:00",
+      "updatedAt": "2026-11-30T07:43:04.295+00:00"
+    },
+    {
+      "id": "VGM-2026-0032",
+      "enrollmentNumber": "VGM-2026-0032",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "dec-morning",
+      "batchLabel": "December 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
+      "student": {
+        "fullName": "POOJA SRI G",
+        "email": "poojasri.2405108@srec.ac.in",
+        "mobile": "9245144422",
+        "dob": "2007-03-14",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna Engineering College",
+        "degreeStream": "B.Tech Information Technology",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python",
+          "Java",
+          "HTML / CSS"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:37:49.57+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U4Sb6irYWDdCkS",
+        "paidAt": "2026-11-30T08:48:03.961+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:37:49.57+00:00",
+      "updatedAt": "2026-11-30T08:48:03.962+00:00"
+    },
+    {
+      "id": "VGM-2026-0031",
+      "enrollmentNumber": "VGM-2026-0031",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "nov-evening",
+      "batchLabel": "November 2026 Batch — Evening (5:00 PM – 8:30 PM IST)",
+      "student": {
+        "fullName": "Sharon Madonna",
+        "email": "asmadonna30@gmail.com",
+        "mobile": "9751750277",
+        "dob": "2006-09-30",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna Engineering College",
+        "degreeStream": "BTech IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python",
+          "Java",
+          "HTML / CSS",
+          "JavaScript / TypeScript"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:37:09.613+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U4SaP7sPi9YiT8",
+        "paidAt": "2026-11-26T17:33:43.862+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:37:09.613+00:00",
+      "updatedAt": "2026-11-26T17:33:43.863+00:00"
+    },
+    {
+      "id": "VGM-2026-0030",
+      "enrollmentNumber": "VGM-2026-0030",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "nov-weekend",
+      "batchLabel": "November 2026 Batch — Weekend Intensive (Sat & Sun Full Day)",
+      "student": {
+        "fullName": "Pranav M",
+        "email": "pranav.2405110@srec.ac.in",
+        "mobile": "6369540855",
+        "dob": "2006-11-23",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna Engineering College",
+        "degreeStream": "B.Tech IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Java"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:32:17.053+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "pending",
+        "orderId": "pending_init"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:32:17.053+00:00",
+      "updatedAt": "2026-11-25T15:32:17.053+00:00"
+    },
+    {
+      "id": "VGM-2026-0029",
+      "enrollmentNumber": "VGM-2026-0029",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "nov-evening",
+      "batchLabel": "November 2026 Batch — Evening (5:00 PM – 8:30 PM IST)",
+      "student": {
+        "fullName": "Ramsiva G",
+        "email": "gramsivalacehouse@gmail.com",
+        "mobile": "8344477757",
+        "dob": "2007-06-14",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna Engineering College",
+        "degreeStream": "B.Tech IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python",
+          "Java",
+          "C / C++",
+          "HTML / CSS"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:28:22.739+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U4SR83kR03BEgJ",
+        "paidAt": "2026-11-30T07:43:18.084+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:28:22.739+00:00",
+      "updatedAt": "2026-11-30T07:43:18.085+00:00"
+    },
+    {
+      "id": "VGM-2026-0028",
+      "enrollmentNumber": "VGM-2026-0028",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "nov-evening",
+      "batchLabel": "November 2026 Batch — Evening (5:00 PM – 8:30 PM IST)",
+      "student": {
+        "fullName": "V RAGHAVAN",
+        "email": "raghavan.2405115@srec.ac.in",
+        "mobile": "7339623094",
+        "dob": "2006-12-15",
+        "city": "Coimbatore",
+        "college": "Sri ramakrishna engineering college",
+        "degreeStream": "B.Tech IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python",
+          "Java",
+          "HTML / CSS",
+          "JavaScript / TypeScript"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:26:52.122+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "pending",
+        "orderId": "order_U4SPX9h89hIVRB"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:26:52.122+00:00",
+      "updatedAt": "2026-11-25T15:26:52.441+00:00"
+    },
+    {
+      "id": "VGM-2026-0027",
+      "enrollmentNumber": "VGM-2026-0027",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "nov-evening",
+      "batchLabel": "November 2026 Batch — Evening (5:00 PM – 8:30 PM IST)",
+      "student": {
+        "fullName": "Raghav Kumara H",
+        "email": "raghavkumara.2405114@srec.ac.in",
+        "mobile": "9994464793",
+        "dob": "2007-03-03",
+        "city": "Coimbatore",
+        "college": "Sri Ramkrishna Engineering College",
+        "degreeStream": "B.TECH IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python",
+          "Java"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:17:15.806+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "pending",
+        "orderId": "order_U4SFO1LmY9JzmM"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:17:15.806+00:00",
+      "updatedAt": "2026-11-25T15:17:16.068+00:00"
+    },
+    {
+      "id": "VGM-2026-0026",
+      "enrollmentNumber": "VGM-2026-0026",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "nov-evening",
+      "batchLabel": "November 2026 Batch — Evening (5:00 PM – 8:30 PM IST)",
+      "student": {
+        "fullName": "S Sharath",
+        "email": "senthilsharath003@gmail.com",
+        "mobile": "9566391532",
+        "dob": "2007-01-19",
+        "city": "Coimbatore",
+        "college": "Sri Ramkrishana Engineering College",
+        "degreeStream": "B.Tech IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:16:48.937+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "pending",
+        "orderId": "order_U4SEugWr2dMKcd"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:16:48.937+00:00",
+      "updatedAt": "2026-11-25T15:16:49.192+00:00"
+    },
+    {
+      "id": "VGM-2026-0025",
+      "enrollmentNumber": "VGM-2026-0025",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "nov-morning",
+      "batchLabel": "November 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
+      "student": {
+        "fullName": "Nisha C",
+        "email": "nisha.2405103@srec.ac.in",
+        "mobile": "7603970660",
+        "dob": "2007-02-12",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna Engineering College",
+        "degreeStream": "B.Tech IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python",
+          "Java",
+          "C / C++",
+          "HTML / CSS",
+          "JavaScript / TypeScript"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:10:17.295+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U4S81BMzeDsvJs",
+        "paidAt": "2026-11-27T03:35:29.898+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:10:17.295+00:00",
+      "updatedAt": "2026-11-27T03:35:29.899+00:00"
+    },
+    {
+      "id": "VGM-2026-0024",
+      "enrollmentNumber": "VGM-2026-0024",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "nov-morning",
+      "batchLabel": "November 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
+      "student": {
+        "fullName": "Bhargavi Venkataramanan",
+        "email": "bhargavi2007kvm@gmail.com",
+        "mobile": "8248382845",
+        "dob": "2007-09-30",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna Engineering College",
+        "degreeStream": "B.E CSE",
+        "yearOfStudy": "2nd Year Undergraduate",
+        "languages": [
+          "Python",
+          "C / C++",
+          "Java"
+        ],
+        "referralSource": "Friend / Senior / Alumni"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:07:55.377+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U4S5WIDCidAM09",
+        "paidAt": "2026-11-25T15:20:21.403+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:07:55.377+00:00",
+      "updatedAt": "2026-11-25T15:20:21.403+00:00"
+    },
+    {
+      "id": "VGM-2026-0023",
+      "enrollmentNumber": "VGM-2026-0023",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development Internship",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "nov-morning",
+      "batchLabel": "November 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
+      "student": {
+        "fullName": "Beneeta Angelin Teffeela I",
+        "email": "beneetateffeela@gmail.com",
+        "mobile": "8072598849",
+        "dob": "2007-10-12",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna Engineering College",
+        "degreeStream": "B.E CSE",
+        "yearOfStudy": "2nd Year Undergraduate",
+        "languages": [
+          "Python",
+          "C / C++",
+          "Java"
+        ],
+        "referralSource": "Friend / Senior / Alumni"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:07:46.786+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U4S5N0ft1taZyV",
+        "paidAt": "2026-11-25T15:20:18.464+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:07:46.786+00:00",
+      "updatedAt": "2026-11-25T15:20:18.465+00:00"
+    },
+    {
+      "id": "VGM-2026-0022",
+      "enrollmentNumber": "VGM-2026-0022",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "dec-morning",
+      "batchLabel": "December 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
+      "student": {
+        "fullName": "M Srivaithyanathan",
+        "email": "srivaithyanathan.2405143@srec.ac.in",
+        "mobile": "9345308259",
+        "dob": "2007-05-07",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna Engineering College",
+        "degreeStream": "III B TECH IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python",
+          "Java",
+          "HTML / CSS",
+          "C / C++",
+          "JavaScript / TypeScript"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:05:55.485+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U4S3PNATC8repT",
+        "paidAt": "2026-12-04T05:55:07.997+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:05:55.485+00:00",
+      "updatedAt": "2026-12-04T05:55:07.997+00:00"
+    },
+    {
+      "id": "VGM-2026-0021",
+      "enrollmentNumber": "VGM-2026-0021",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "dec-morning",
+      "batchLabel": "December 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
+      "student": {
+        "fullName": "Mario X",
+        "email": "marioxavier47425@gmail.com",
+        "mobile": "9363975467",
+        "dob": "2007-05-25",
+        "city": "Coimbatore",
+        "college": "Sri ramakrishna engineering college Coimbatore 641022",
+        "degreeStream": "B.Tech IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python",
+          "C / C++",
+          "Java",
+          "HTML / CSS"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:01:59.511+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U4RzFpqcv3mkB2",
+        "paidAt": "2026-11-25T15:55:28.167+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:01:59.511+00:00",
+      "updatedAt": "2026-11-25T15:55:28.169+00:00"
+    },
+    {
+      "id": "VGM-2026-0020",
+      "enrollmentNumber": "VGM-2026-0020",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "dec-morning",
+      "batchLabel": "December 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
+      "student": {
+        "fullName": "Harisekaran G",
+        "email": "harisekaran18@gmail.com",
+        "mobile": "9342388949",
+        "dob": "2006-08-23",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna Engineering College",
+        "degreeStream": "B. Tech IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "JavaScript / TypeScript",
+          "HTML / CSS",
+          "Java"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T15:01:01.173+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U4RyE9rKCK46zb",
+        "paidAt": "2026-11-26T17:34:09.527+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T15:01:01.173+00:00",
+      "updatedAt": "2026-11-26T17:34:09.527+00:00"
+    },
+    {
+      "id": "VGM-2026-0019",
+      "enrollmentNumber": "VGM-2026-0019",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development (Internship)",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "nov-morning",
+      "batchLabel": "November 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
+      "student": {
+        "fullName": "Lithigaa GJ",
+        "email": "lithigaa.2405051@srec.ac.in",
+        "mobile": "9363767658",
+        "dob": "2006-06-22",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna Engineering College",
+        "degreeStream": "B.Tech.IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python",
+          "Java",
+          "JavaScript / TypeScript",
+          "HTML / CSS",
+          "C / C++"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T14:58:39.801+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U4Rvjr5UgSxlQE",
+        "paidAt": "2026-11-25T15:32:40.708+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T14:58:39.801+00:00",
+      "updatedAt": "2026-11-25T15:32:40.711+00:00"
+    },
+    {
+      "id": "VGM-2026-0018",
+      "enrollmentNumber": "VGM-2026-0018",
+      "enrolmentType": "internship",
+      "courseId": null,
+      "courseTitle": "AI-Powered Mobile App Development Internship",
+      "planId": "builder",
+      "planName": "Builder",
+      "batchId": "nov-morning",
+      "batchLabel": "November 2026 Batch — Morning (9:00 AM – 12:30 PM IST)",
+      "student": {
+        "fullName": "Dharshini S",
+        "email": "dharshini.2405016@srec.ac.in",
+        "mobile": "7812841975",
+        "dob": "2006-11-02",
+        "city": "Coimbatore",
+        "college": "Sri Ramakrishna Engineering College",
+        "degreeStream": "B.Tech IT",
+        "yearOfStudy": "3rd Year Undergraduate",
+        "languages": [
+          "Python",
+          "Java",
+          "HTML / CSS",
+          "JavaScript / TypeScript"
+        ],
+        "referralSource": "College Notice / Placement Cell"
+      },
+      "assessment": {
+        "score": 0,
+        "total": 5,
+        "answers": {},
+        "completedAt": "2026-11-25T14:48:54.767+00:00"
+      },
+      "pricing": {
+        "baseAmount": 1800,
+        "discountAmount": 0,
+        "couponCode": null,
+        "finalAmount": 1800,
+        "currency": "INR"
+      },
+      "payment": {
+        "status": "paid",
+        "orderId": "order_U4RlRFZyEC1imx",
+        "paidAt": "2026-11-25T15:27:55.166+00:00"
+      },
+      "completedWeeks": [],
+      "createdAt": "2026-11-25T14:48:54.767+00:00",
+      "updatedAt": "2026-11-25T15:27:55.166+00:00"
     }
   ],
   "coupons": [],
   "processedWebhooks": [],
   "courses": [
     {
-      "id": "uiux-product-design",
-      "slug": "uiux-product-design",
-      "title": "UI/UX Design, Design Systems & AI Product Prototyping",
-      "headline": "Design Delightful, Accessible User Experiences with Figma, Design Systems & AI Tools",
-      "shortDescription": "Master user research, wireframing, Figma component libraries, responsive design systems, usability testing, and interactive mobile/web prototypes.",
-      "fullDescription": "Transform from a visual novice into an industry-ready UI/UX Product Designer. Learn modern design thinking methodologies, user empathy interviews, information architecture, Figma auto-layouts and variable design tokens, along with leveraging generative AI tools (Midjourney, Relume, Galileo) for accelerated ideation and prototyping.",
-      "category": "UI/UX Design",
-      "badge": "Creative Tech Track",
+      "id": "course-1797337460365",
+      "slug": "generative-ai-prompt-engineering",
+      "title": "Generative AI & Prompt Engineering",
+      "headline": "Prompt design, model capabilities, responsible use and workflows.",
+      "shortDescription": "Prompt design, model capabilities, responsible use and workflows.",
+      "fullDescription": "Prompt design, model capabilities, responsible use and workflows. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "AI & Emerging Technologies",
+      "badge": "AI & Emerging Tech 2026",
       "level": "Beginner",
-      "duration": "8 Weeks (2 Months)",
-      "durationWeeks": 8,
-      "mode": "Hybrid (Coimbatore Campus + Live Online)",
-      "rating": 4.94,
-      "reviewsCount": 152,
-      "learnersEnrolled": 310,
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
       "liveProjectsCount": 3,
-      "nextBatch": "28th November 2026",
-      "startingFee": 1499,
-      "startingFeeFormatted": "₹1,499",
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
       "status": "enrolling",
-      "featured": false,
-      "thumbnail": "/assets/courses/uiux-product-design.svg",
+      "featured": true,
+      "thumbnail": "/assets/courses/generative-ai-prompt-engineering.svg",
       "tools": [
-        "Figma",
-        "FigJam",
-        "Auto-Layout",
-        "Design Tokens",
-        "Miro",
-        "Relume AI",
-        "Notion",
-        "Adobe Creative Cloud"
+        "ChatGPT",
+        "Gemini AI",
+        "Claude",
+        "Prompt Engineering",
+        "AI Workflows"
       ],
-      "careerRoles": [
-        "UI/UX Designer",
-        "Product Designer",
-        "Interaction Designer",
-        "Visual Designer"
-      ],
-      "averagePackage": "₹4.5 LPA",
-      "highestPackage": "₹10.5 LPA",
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
       "highlights": [
-        "Master Figma from basics to advanced nested auto-layouts and interactive component variants",
-        "Build 3 complete portfolio case studies published on Behance & Notion",
-        "Learn how to collaborate smoothly with frontend React and Flutter engineers",
-        "AI-assisted wireframing and user research synthesis"
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
       ],
-      "prerequisites": "Zero coding required! A creative eye and interest in how digital apps and websites work is all you need.",
-      "targetAudience": [
-        "Students and creative individuals seeking a high-paying tech career without writing code",
-        "Graphic designers transitioning to digital product and mobile app design",
-        "Developers wishing to dramatically improve their user interface aesthetics and UX decisions"
-      ],
-      "curriculum": [
-        {
-          "title": "Design Thinking, User Research & Information Architecture",
-          "topics": [
-            "User interview methodologies",
-            "Creating actionable user personas",
-            "Information architecture & sitemaps",
-            "Low-fidelity wireframing"
-          ],
-          "duration": "Weeks 1 - 2",
-          "description": "Understand user problem framing, user personas, journey mapping, empathy interviews, card sorting, and wireframing in FigJam.",
-          "moduleNumber": 1,
-          "handsOnProject": "Discovery & Wireframe Blueprint for a FinTech Micro-Savings Mobile App"
-        },
-        {
-          "title": "Figma Mastery, Auto-Layout & Design Systems",
-          "topics": [
-            "Figma auto-layout & responsive grids",
-            "Color theory & 8pt spatial grid",
-            "Reusable component libraries & variants",
-            "Interactive variables & prototyping"
-          ],
-          "duration": "Weeks 3 - 5",
-          "description": "Deep dive into Figma tools: frames, constraints, advanced auto-layout, typography hierarchies, accessible color contrast (WCAG), and component variants with properties.",
-          "moduleNumber": 2,
-          "handsOnProject": "Complete Scalable Design System for a Healthcare Patient Booking Platform"
-        },
-        {
-          "title": "Micro-Interactions, Usability Testing & AI Tools",
-          "topics": [
-            "Smart animate & micro-interactions",
-            "Conducting usability tests & synthesizing feedback",
-            "Developer handoff tokens (Figma to CSS)",
-            "Portfolio presentation & Behance case study"
-          ],
-          "duration": "Weeks 6 - 8",
-          "description": "Smart animate transitions, interactive mobile gesture prototypes, conducting remote usability tests, and leveraging AI tools for UI generation and copywriting.",
-          "moduleNumber": 3,
-          "handsOnProject": "End-to-End Published Behance Case Study with Interactive Prototype"
-        }
-      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
       "plans": {
-        "builder": {
-          "id": "builder",
-          "fee": 9999,
-          "name": "Product Design & Portfolio Track",
-          "outcome": "Complete 3 case studies, interactive prototypes, design system, and job placement assistance.",
-          "duration": "2 Months",
-          "features": [
-            "Everything in Design Essentials",
-            "Advanced Figma design systems & variables",
-            "User research & usability testing",
-            "Smart animate micro-interactions",
-            "3 Industry-ready portfolio case studies on Behance",
-            "100% Placement assistance & UI design interview drills"
-          ],
-          "weeksTotal": 8,
-          "recommended": true,
-          "feeFormatted": "₹9,999",
-          "durationMonths": 2,
-          "certificateType": "Diploma in UI/UX Product Design + Placement Support",
-          "liveProjectRole": "Design user flows and interactive prototypes for active client software briefs."
-        },
         "explorer": {
           "id": "explorer",
           "fee": 5999,
-          "name": "Design Essentials",
-          "outcome": "Master Figma wireframing, typography, color, and design 1 complete mobile app UI.",
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
           "duration": "1 Month",
           "features": [
-            "Figma interface & auto-layout basics",
-            "UI typography & color token systems",
-            "1 Mobile app UI design project",
-            "Design review by senior UI mentor",
-            "Certificate of completion"
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
           ],
           "weeksTotal": 4,
           "feeFormatted": "₹5,999",
           "durationMonths": 1,
-          "certificateType": "Certificate in UI Design",
-          "liveProjectRole": "Create UI mockups and icon assets for internal VGM Soft Tech web pages."
-        }
-      },
-      "tierPricing": {
-        "explorer": {
-          "duration": "1 Month",
-          "fee": 5999,
-          "label": "1 Month Explorer"
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
         },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": false
+      },
+      "tierPricingEnabled": false,
+      "tierPricing": {
         "builder": {
-          "duration": "2 Months",
           "fee": 9999,
-          "label": "2 Months Builder"
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
         },
         "professional": {
-          "duration": "3 Months",
           "fee": 14999,
-          "label": "3 Months Professional"
+          "label": "3 Months",
+          "months": 3
         }
       },
-      "faqs": [
-        {
-          "answer": "No! Figma runs completely in the modern web browser (Chrome, Edge, Firefox) on standard Windows laptops, MacBooks, or even Chromebooks.",
-          "question": "Do I need a Mac or high-end graphics computer for this?"
-        }
-      ]
+      "faqs": []
     },
     {
-      "id": "ai-mobile-app",
-      "slug": "ai-mobile-app",
-      "title": "AI-Powered Mobile App Development Internship",
-      "headline": "Build Production iOS & Android Apps Powered by Generative AI & Cloud APIs",
-      "shortDescription": "Master Flutter, React Native, Firebase, and Gemini LLM APIs. Work directly on live client projects at VGM Soft Tech in Coimbatore.",
-      "fullDescription": "The flagship practical internship at VGM Skill Hub designed to take college students and fresh graduates from coding fundamentals to building, testing, and publishing real AI-augmented cross-platform mobile apps. You will collaborate in Git teams, shadow senior developers on live client projects, integrate streaming LLMs, computer vision, and speech recognition, and publish a capstone app to the Google Play Store.",
-      "category": "Mobile Development",
-      "badge": "Flagship Internship 2026",
-      "level": "Beginner to Advanced",
-      "duration": "12 Weeks (1 – 3 Months Tracks)",
-      "durationWeeks": 12,
-      "mode": "Hybrid (Coimbatore Campus + Live Online)",
+      "id": "course-1797337460396",
+      "slug": "ai-tools-for-developers",
+      "title": "AI Tools for Developers",
+      "headline": "AI-assisted coding, debugging, documentation and code review.",
+      "shortDescription": "AI-assisted coding, debugging, documentation and code review.",
+      "fullDescription": "AI-assisted coding, debugging, documentation and code review. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "AI & Emerging Technologies",
+      "badge": "AI & Emerging Tech 2026",
+      "level": "Beginner–Intermediate",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
       "rating": 4.9,
-      "reviewsCount": 382,
-      "learnersEnrolled": 840,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
       "liveProjectsCount": 3,
-      "nextBatch": "10th November 2026",
-      "startingFee": 5999,
-      "startingFeeFormatted": "₹5,999",
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
       "status": "enrolling",
       "featured": true,
-      "thumbnail": "/assets/courses/ai-mobile-app.svg",
+      "thumbnail": "/assets/courses/ai-tools-for-developers.svg",
+      "tools": [
+        "GitHub Copilot",
+        "Cursor",
+        "Gemini Code Assist",
+        "Git",
+        "VS Code"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": false
+      },
+      "tierPricingEnabled": false,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797337460422",
+      "slug": "machine-learning-with-python",
+      "title": "Machine Learning with Python",
+      "headline": "Data preparation, supervised/unsupervised learning and evaluation.",
+      "shortDescription": "Data preparation, supervised/unsupervised learning and evaluation.",
+      "fullDescription": "Data preparation, supervised/unsupervised learning and evaluation. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "AI & Emerging Technologies",
+      "badge": "AI & Emerging Tech 2026",
+      "level": "Intermediate",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/machine-learning-with-python.svg",
+      "tools": [
+        "Python",
+        "Scikit-Learn",
+        "Pandas",
+        "Matplotlib",
+        "XGBoost"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": false
+      },
+      "tierPricingEnabled": false,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797337460438",
+      "slug": "building-ai-applications-using-apis",
+      "title": "Building AI Applications Using APIs",
+      "headline": "API integration, structured prompts, error handling and privacy.",
+      "shortDescription": "API integration, structured prompts, error handling and privacy.",
+      "fullDescription": "API integration, structured prompts, error handling and privacy. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "AI & Emerging Technologies",
+      "badge": "AI & Emerging Tech 2026",
+      "level": "Intermediate",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/building-ai-applications-using-apis.svg",
+      "tools": [
+        "OpenAI API",
+        "Gemini API",
+        "Node.js",
+        "REST APIs",
+        "JSON Schema"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": false
+      },
+      "tierPricingEnabled": false,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797337460408",
+      "slug": "python-for-ai-machine-learning",
+      "title": "Python for AI & Machine Learning",
+      "headline": "Python, data handling, model workflow and mini-project.",
+      "shortDescription": "Python, data handling, model workflow and mini-project.",
+      "fullDescription": "Python, data handling, model workflow and mini-project. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "AI & Emerging Technologies",
+      "badge": "AI & Emerging Tech 2026",
+      "level": "Intermediate",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/python-for-ai-machine-learning.svg",
+      "tools": [
+        "Python",
+        "NumPy",
+        "Pandas",
+        "Scikit-Learn",
+        "Jupyter"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": false
+      },
+      "tierPricingEnabled": false,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797337460449",
+      "slug": "rag-llm-application-development",
+      "title": "RAG & LLM Application Development",
+      "headline": "Embeddings, vector search, retrieval, grounding and evaluation.",
+      "shortDescription": "Embeddings, vector search, retrieval, grounding and evaluation.",
+      "fullDescription": "Embeddings, vector search, retrieval, grounding and evaluation. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "AI & Emerging Technologies",
+      "badge": "AI & Emerging Tech 2026",
+      "level": "Advanced",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/rag-llm-application-development.svg",
+      "tools": [
+        "LangChain",
+        "Vector DB",
+        "Embeddings",
+        "Python",
+        "LLM Evaluation"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": false
+      },
+      "tierPricingEnabled": false,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797337460534",
+      "slug": "ai-chatbot-development",
+      "title": "AI Chatbot Development",
+      "headline": "Conversation design, knowledge sources, integration and deployment.",
+      "shortDescription": "Conversation design, knowledge sources, integration and deployment.",
+      "fullDescription": "Conversation design, knowledge sources, integration and deployment. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "AI & Emerging Technologies",
+      "badge": "AI & Emerging Tech 2026",
+      "level": "Intermediate",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/ai-chatbot-development.svg",
+      "tools": [
+        "LLM APIs",
+        "RAG",
+        "Webhooks",
+        "Node.js",
+        "React"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": false
+      },
+      "tierPricingEnabled": false,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797337460605",
+      "slug": "agentic-ai-development-fundamentals",
+      "title": "Agentic AI Development Fundamentals",
+      "headline": "Tool use, task planning, human approval and monitoring.",
+      "shortDescription": "Tool use, task planning, human approval and monitoring.",
+      "fullDescription": "Tool use, task planning, human approval and monitoring. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "AI & Emerging Technologies",
+      "badge": "AI & Emerging Tech 2026",
+      "level": "Advanced",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/agentic-ai-development-fundamentals.svg",
+      "tools": [
+        "AI Agents",
+        "Tool Calling",
+        "LangGraph",
+        "Python",
+        "Observability"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": false
+      },
+      "tierPricingEnabled": false,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797337460578",
+      "slug": "ai-workflow-automation-with-n8n",
+      "title": "AI Workflow Automation with n8n",
+      "headline": "Triggers, API connections, approvals and error handling.",
+      "shortDescription": "Triggers, API connections, approvals and error handling.",
+      "fullDescription": "Triggers, API connections, approvals and error handling. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "AI & Emerging Technologies",
+      "badge": "AI & Emerging Tech 2026",
+      "level": "Beginner–Intermediate",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/ai-workflow-automation-with-n8n.svg",
+      "tools": [
+        "n8n",
+        "Webhooks",
+        "REST APIs",
+        "AI Agents",
+        "Automation"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": false
+      },
+      "tierPricingEnabled": false,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340045015",
+      "slug": "java-full-stack-development",
+      "title": "Java Full Stack Development",
+      "headline": "Java, Spring Boot, frontend integration and relational data.",
+      "shortDescription": "Java, Spring Boot, frontend integration and relational data.",
+      "fullDescription": "Java, Spring Boot, frontend integration and relational data. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "Web Development",
+      "badge": "Web Development 2026",
+      "level": "Advanced",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/java-full-stack-development.svg",
+      "tools": [
+        "Java",
+        "Spring Boot",
+        "REST APIs",
+        "MySQL",
+        "React"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340044920",
+      "slug": "next-js-development",
+      "title": "Next.js Development",
+      "headline": "Routing, rendering, data fetching and SEO fundamentals.",
+      "shortDescription": "Routing, rendering, data fetching and SEO fundamentals.",
+      "fullDescription": "Routing, rendering, data fetching and SEO fundamentals. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "Web Development",
+      "badge": "Web Development 2026",
+      "level": "Intermediate",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/next-js-development.svg",
+      "tools": [
+        "Next.js",
+        "App Router",
+        "SSR",
+        "TypeScript",
+        "SEO"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340044943",
+      "slug": "mern-full-stack-development",
+      "title": "MERN Full Stack Development",
+      "headline": "MongoDB, Express, React, Node, auth, APIs, testing and deployment.",
+      "shortDescription": "MongoDB, Express, React, Node, auth, APIs, testing and deployment.",
+      "fullDescription": "MongoDB, Express, React, Node, auth, APIs, testing and deployment. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "Web Development",
+      "badge": "Web Development 2026",
+      "level": "Advanced",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/mern-full-stack-development.svg",
+      "tools": [
+        "MongoDB",
+        "Express.js",
+        "React.js",
+        "Node.js",
+        "JWT Auth"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340044883",
+      "slug": "html-css-javascript",
+      "title": "HTML, CSS & JavaScript",
+      "headline": "Semantic HTML, responsive CSS and interactive JavaScript.",
+      "shortDescription": "Semantic HTML, responsive CSS and interactive JavaScript.",
+      "fullDescription": "Semantic HTML, responsive CSS and interactive JavaScript. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "Web Development",
+      "badge": "Web Development 2026",
+      "level": "Beginner",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/html-css-javascript.svg",
+      "tools": [
+        "HTML5",
+        "CSS3",
+        "JavaScript",
+        "Tailwind CSS",
+        "Git"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340045180",
+      "slug": "ui-ux-design-fundamentals",
+      "title": "UI/UX Design Fundamentals",
+      "headline": "Research, personas, user flows, wireframes and usability.",
+      "shortDescription": "Research, personas, user flows, wireframes and usability.",
+      "fullDescription": "Research, personas, user flows, wireframes and usability. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "UI/UX & Digital Skills",
+      "badge": "UI/UX & Digital 2026",
+      "level": "Beginner",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/ui-ux-design-fundamentals.svg",
+      "tools": [
+        "User Research",
+        "Wireframing",
+        "User Flows",
+        "Usability Testing",
+        "Figma"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340044901",
+      "slug": "react-js-development",
+      "title": "React.js Development",
+      "headline": "Components, hooks, routing, forms, APIs and deployment.",
+      "shortDescription": "Components, hooks, routing, forms, APIs and deployment.",
+      "fullDescription": "Components, hooks, routing, forms, APIs and deployment. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "Web Development",
+      "badge": "Web Development 2026",
+      "level": "Intermediate",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/react-js-development.svg",
+      "tools": [
+        "React.js",
+        "Hooks",
+        "React Router",
+        "REST APIs",
+        "Vite"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340044989",
+      "slug": "python-full-stack-development",
+      "title": "Python Full Stack Development",
+      "headline": "Python backend, frontend, database, APIs and deployment.",
+      "shortDescription": "Python backend, frontend, database, APIs and deployment.",
+      "fullDescription": "Python backend, frontend, database, APIs and deployment. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "Web Development",
+      "badge": "Web Development 2026",
+      "level": "Advanced",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/python-full-stack-development.svg",
+      "tools": [
+        "Python",
+        "Django / FastAPI",
+        "React",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340044964",
+      "slug": "node-js-express-api-development",
+      "title": "Node.js & Express API Development",
+      "headline": "REST APIs, validation, authentication and documentation.",
+      "shortDescription": "REST APIs, validation, authentication and documentation.",
+      "fullDescription": "REST APIs, validation, authentication and documentation. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "Web Development",
+      "badge": "Web Development 2026",
+      "level": "Intermediate",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/node-js-express-api-development.svg",
+      "tools": [
+        "Node.js",
+        "Express.js",
+        "Zod",
+        "JWT",
+        "PostgreSQL"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340045062",
+      "slug": "flutter-app-development",
+      "title": "Flutter App Development",
+      "headline": "Dart, widgets, navigation, state, APIs, Firebase and release.",
+      "shortDescription": "Dart, widgets, navigation, state, APIs, Firebase and release.",
+      "fullDescription": "Dart, widgets, navigation, state, APIs, Firebase and release. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "Mobile Application Development",
+      "badge": "Mobile App 2026",
+      "level": "Intermediate",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/flutter-app-development.svg",
       "tools": [
         "Flutter",
         "Dart",
-        "React Native",
         "Firebase",
-        "Gemini AI API",
-        "Google Play Console",
-        "GitHub",
-        "Figma"
+        "REST APIs",
+        "Play Store"
       ],
-      "careerRoles": [
-        "Mobile Application Developer",
-        "Flutter Developer",
-        "React Native Engineer",
-        "AI Solutions Associate"
-      ],
-      "averagePackage": "₹4.8 LPA",
-      "highestPackage": "₹11.5 LPA",
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
       "highlights": [
-        "Real client project work on VGM Soft Tech enterprise codebases",
-        "Choose between 1-Month Explorer",
-        "2-Month Builder",
-        "or 3-Month Professional plans",
-        "Official Experience Letter & Certificate with online credential verification",
-        "1-on-1 code reviews and technical mock interviews with Senior Staff Engineers"
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
       ],
-      "prerequisites": "Basic knowledge of any programming language (C, Java, Python, or JavaScript). No prior mobile app experience required.",
-      "targetAudience": [
-        "Engineering & BCA/B.Sc/MCA students seeking mandatory or career internships",
-        "Fresh graduates looking for verifiable production experience",
-        "Web developers transitioning to cross-platform mobile & AI engineering"
-      ],
-      "curriculum": [
-        {
-          "title": "Foundations & Modern AI Developer Toolchain",
-          "topics": [
-            "Mobile architecture",
-            "Dart/JS modern syntax",
-            "Widget/Component hierarchy",
-            "AI-assisted debugging",
-            "State management"
-          ],
-          "duration": "Week 1 - 2",
-          "description": "Set up Flutter, React Native, Git/GitHub, and configure developer copilots (Cursor, Gemini CLI, Claude) for rapid scaffold development.",
-          "moduleNumber": 1,
-          "handsOnProject": "Responsive Portfolio & Utility Mini App with local state persistence"
-        },
-        {
-          "title": "Generative AI APIs, Speech & Vision Integration",
-          "topics": [
-            "API security & secret management",
-            "Streaming responses",
-            "Voice recognition",
-            "Camera & photo picker",
-            "Offline caching"
-          ],
-          "duration": "Week 3 - 5",
-          "description": "Connect REST and WebSocket endpoints, implement Gemini 1.5 Flash streaming, speech-to-text, and image classification directly in the mobile UI.",
-          "moduleNumber": 2,
-          "handsOnProject": "AI Smart Study & Voice Notes Assistant with offline sync"
-        },
-        {
-          "title": "Cloud Backend, Auth & Real-Time Sync",
-          "topics": [
-            "Firebase Authentication",
-            "Security rules & RBAC",
-            "Push notifications (FCM)",
-            "NoSQL schema design",
-            "Background tasks"
-          ],
-          "duration": "Week 6 - 8",
-          "description": "Architect a serverless backend using Firebase Auth, Cloud Firestore, Cloud Functions, and push notifications.",
-          "moduleNumber": 3,
-          "handsOnProject": "Full-stack Collaborative Task & AI Team Workspace App"
-        },
-        {
-          "title": "Live Client Project, Optimization & Play Store Release",
-          "topics": [
-            "Git branching & code review",
-            "App profiling & memory leaks",
-            "App bundle signing & keystores",
-            "Google Play Console compliance",
-            "Mock interviews & resume polishing"
-          ],
-          "duration": "Week 9 - 12",
-          "description": "Join a live VGM Soft Tech sprint, adhere to Git PR workflows, optimize app bundle size, run automated UI tests, and release to Google Play.",
-          "moduleNumber": 4,
-          "handsOnProject": "Production-ready Capstone App deployed to Google Play with full documentation"
-        }
-      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
       "plans": {
-        "builder": {
-          "id": "builder",
-          "fee": 1800,
-          "name": "Builder",
-          "outcome": "Build a complete app with a backend and smarter AI features.",
-          "duration": "4 Weeks",
-          "features": [
-            "Everything in Explorer",
-            "Firebase backend and sign-in",
-            "Speech and image AI features",
-            "AI-assisted testing and debugging",
-            "Own feature modules on a live project",
-            "Certificate of completion",
-            "Mid-term review & individual code review",
-            "Working capstone project on GitHub"
-          ],
-          "weeksTotal": 4,
-          "recommended": true,
-          "feeFormatted": "₹1,800",
-          "durationMonths": 2,
-          "certificateType": "Certificate of Completion",
-          "liveProjectRole": "Own assigned feature modules and work through Git branches with mentor code review."
-        },
         "explorer": {
           "id": "explorer",
-          "fee": 1500,
-          "name": "Explorer",
-          "outcome": "Understand the basics and build one working AI-powered mini app.",
-          "duration": "2 Weeks",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
           "features": [
-            "App development fundamentals",
-            "AI assistants for coding and learning",
-            "Add an AI feature using an API",
-            "Build one AI-powered mini app",
-            "Shadow the team on a live project",
-            "Certificate of participation",
-            "Mentor guidance and doubt clearing",
-            "Project templates and code access"
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
           ],
-          "weeksTotal": 2,
-          "recommended": false,
-          "feeFormatted": "₹1,500",
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
           "durationMonths": 1,
           "certificateType": "Certificate of Participation",
-          "liveProjectRole": "Shadow the team and complete small guided tasks such as UI fixes and screen changes."
+          "liveProjectRole": "Guided tasks under senior mentor review."
         },
-        "professional": {
-          "id": "professional",
-          "fee": 2500,
-          "name": "Professional",
-          "outcome": "Become job-ready with a published app, live feature ownership, and a strong portfolio.",
-          "duration": "6 Weeks",
-          "features": [
-            "Everything in Builder",
-            "App architecture and performance",
-            "Secure, responsible use of AI & API costs",
-            "Publish on Google Play Store",
-            "Full ownership of a live feature",
-            "Resume, portfolio & mock technical interviews",
-            "Official Experience Letter on completion",
-            "Priority recommendation for openings at VGM Soft Tech"
-          ],
-          "weeksTotal": 6,
-          "recommended": false,
-          "feeFormatted": "₹2,500",
-          "durationMonths": 3,
-          "certificateType": "Certificate of Completion + Experience Letter",
-          "liveProjectRole": "Take full ownership of a feature from planning to release, with regular reviews. An experience letter is issued on completion."
-        }
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
       },
+      "tierPricingEnabled": true,
       "tierPricing": {
-        "explorer": {
-          "duration": "1 Month",
-          "fee": 5999,
-          "label": "1 Month Explorer"
-        },
         "builder": {
-          "duration": "2 Months",
           "fee": 9999,
-          "label": "2 Months Builder"
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
         },
         "professional": {
-          "duration": "3 Months",
           "fee": 14999,
-          "label": "3 Months Professional"
+          "label": "3 Months",
+          "months": 3
         }
       },
-      "faqs": [
-        {
-          "answer": "Yes! We offer morning (9:00 AM – 12:30 PM), evening (5:00 PM – 8:30 PM), and intensive weekend batches. Sessions are also recorded in our student portal.",
-          "question": "Can college students attend while attending regular college classes?"
+      "faqs": []
+    },
+    {
+      "id": "course-1797340045041",
+      "slug": "wordpress-website-development",
+      "title": "WordPress Website Development",
+      "headline": "Themes, plugins, forms, security, backups and SEO.",
+      "shortDescription": "Themes, plugins, forms, security, backups and SEO.",
+      "fullDescription": "Themes, plugins, forms, security, backups and SEO. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "Web Development",
+      "badge": "Web Development 2026",
+      "level": "Beginner",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/wordpress-website-development.svg",
+      "tools": [
+        "WordPress",
+        "Elementor",
+        "WooCommerce",
+        "Yoast SEO",
+        "Security"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
         },
-        {
-          "answer": "Yes. Students enrolled in the Builder (2-Month) and Professional (3-Month) tracks receive an official VGM Soft Tech Experience Letter, stamped project completion certificate, and a verifiable digital credential.",
-          "question": "Will I receive an official Experience Letter for college submission?"
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
         }
-      ]
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340045324",
+      "slug": "seo-website-optimisation",
+      "title": "SEO & Website Optimisation",
+      "headline": "Technical SEO, on-page optimisation and measurement.",
+      "shortDescription": "Technical SEO, on-page optimisation and measurement.",
+      "fullDescription": "Technical SEO, on-page optimisation and measurement. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "UI/UX & Digital Skills",
+      "badge": "UI/UX & Digital 2026",
+      "level": "Beginner",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/seo-website-optimisation.svg",
+      "tools": [
+        "Technical SEO",
+        "On-Page SEO",
+        "Google Search Console",
+        "Core Web Vitals",
+        "Analytics"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340045088",
+      "slug": "android-development-with-kotlin",
+      "title": "Android Development with Kotlin",
+      "headline": "Kotlin, Android UI, local data, APIs and testing.",
+      "shortDescription": "Kotlin, Android UI, local data, APIs and testing.",
+      "fullDescription": "Kotlin, Android UI, local data, APIs and testing. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "Mobile Application Development",
+      "badge": "Mobile App 2026",
+      "level": "Intermediate",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/android-development-with-kotlin.svg",
+      "tools": [
+        "Kotlin",
+        "Jetpack Compose",
+        "Room DB",
+        "Retrofit",
+        "Android Studio"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340045108",
+      "slug": "react-native-development",
+      "title": "React Native Development",
+      "headline": "TypeScript, navigation, native capabilities and APIs.",
+      "shortDescription": "TypeScript, navigation, native capabilities and APIs.",
+      "fullDescription": "TypeScript, navigation, native capabilities and APIs. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "Mobile Application Development",
+      "badge": "Mobile App 2026",
+      "level": "Intermediate",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/react-native-development.svg",
+      "tools": [
+        "React Native",
+        "TypeScript",
+        "Expo",
+        "React Navigation",
+        "APIs"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340045147",
+      "slug": "mobile-app-development-using-ai-tools",
+      "title": "Mobile App Development Using AI Tools",
+      "headline": "AI-assisted planning, UI scaffolding, API integration and prototype.",
+      "shortDescription": "AI-assisted planning, UI scaffolding, API integration and prototype.",
+      "fullDescription": "AI-assisted planning, UI scaffolding, API integration and prototype. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "Mobile Application Development",
+      "badge": "Mobile App 2026",
+      "level": "Beginner–Intermediate",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/mobile-app-development-using-ai-tools.svg",
+      "tools": [
+        "AI Scaffolding",
+        "Flutter / RN",
+        "Gemini API",
+        "Firebase",
+        "Prototyping"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340045163",
+      "slug": "firebase-for-mobile-applications",
+      "title": "Firebase for Mobile Applications",
+      "headline": "Authentication, database, storage, notifications and rules.",
+      "shortDescription": "Authentication, database, storage, notifications and rules.",
+      "fullDescription": "Authentication, database, storage, notifications and rules. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "Mobile Application Development",
+      "badge": "Mobile App 2026",
+      "level": "Intermediate",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/firebase-for-mobile-applications.svg",
+      "tools": [
+        "Firebase Auth",
+        "Firestore",
+        "Cloud Storage",
+        "FCM",
+        "Security Rules"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340045196",
+      "slug": "figma-ui-design-masterclass",
+      "title": "Figma UI Design Masterclass",
+      "headline": "Frames, components, auto layout, prototyping and handoff.",
+      "shortDescription": "Frames, components, auto layout, prototyping and handoff.",
+      "fullDescription": "Frames, components, auto layout, prototyping and handoff. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "UI/UX & Digital Skills",
+      "badge": "UI/UX & Digital 2026",
+      "level": "Beginner",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/figma-ui-design-masterclass.svg",
+      "tools": [
+        "Figma",
+        "Auto Layout",
+        "Design Systems",
+        "Prototyping",
+        "Dev Handoff"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340045210",
+      "slug": "ai-assisted-ui-ux-design",
+      "title": "AI-Assisted UI/UX Design",
+      "headline": "Research assistance, ideation, prototyping and review.",
+      "shortDescription": "Research assistance, ideation, prototyping and review.",
+      "fullDescription": "Research assistance, ideation, prototyping and review. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "UI/UX & Digital Skills",
+      "badge": "UI/UX & Digital 2026",
+      "level": "Intermediate",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/ai-assisted-ui-ux-design.svg",
+      "tools": [
+        "Figma AI",
+        "AI Ideation",
+        "Wireframing",
+        "Prototyping",
+        "UX Audit"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340045303",
+      "slug": "digital-marketing-with-ai-tools",
+      "title": "Digital Marketing with AI Tools",
+      "headline": "Content planning, campaigns, analytics and responsible AI.",
+      "shortDescription": "Content planning, campaigns, analytics and responsible AI.",
+      "fullDescription": "Content planning, campaigns, analytics and responsible AI. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "UI/UX & Digital Skills",
+      "badge": "UI/UX & Digital 2026",
+      "level": "Beginner",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/digital-marketing-with-ai-tools.svg",
+      "tools": [
+        "AI Copywriting",
+        "Meta / Google Ads",
+        "Analytics",
+        "Campaigns",
+        "Content Strategy"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
+    },
+    {
+      "id": "course-1797340045261",
+      "slug": "graphic-design-fundamentals",
+      "title": "Graphic Design Fundamentals",
+      "headline": "Layout, typography, hierarchy and brand assets.",
+      "shortDescription": "Layout, typography, hierarchy and brand assets.",
+      "fullDescription": "Layout, typography, hierarchy and brand assets. Includes hands-on live project implementation, mentor code reviews, and official experience certification at VGM Skill Hub.",
+      "category": "UI/UX & Digital Skills",
+      "badge": "UI/UX & Digital 2026",
+      "level": "Beginner",
+      "duration": "6 Weeks",
+      "durationWeeks": 6,
+      "mode": "Hybrid (Coimbatore Campus + Online Live)",
+      "rating": 4.9,
+      "reviewsCount": 1,
+      "learnersEnrolled": 1,
+      "liveProjectsCount": 3,
+      "nextBatch": "15th December 2026",
+      "startingFee": 40000,
+      "startingFeeFormatted": "₹40,000",
+      "status": "enrolling",
+      "featured": true,
+      "thumbnail": "/assets/courses/graphic-design-fundamentals.svg",
+      "tools": [
+        "Typography",
+        "Color Theory",
+        "Brand Identity",
+        "Canva / Figma",
+        "Social Assets"
+      ],
+      "careerRoles": [],
+      "averagePackage": "₹4.5 - ₹8 LPA",
+      "highestPackage": "₹12 LPA",
+      "highlights": [
+        "400+ Hours Live Project Training",
+        "1-on-1 Code Review",
+        "Official Experience Letter"
+      ],
+      "prerequisites": "Basic programming knowledge",
+      "targetAudience": [],
+      "curriculum": [],
+      "plans": {
+        "explorer": {
+          "id": "explorer",
+          "fee": 5999,
+          "name": "Explorer (1 Month)",
+          "outcome": "Understand the foundations and build a mini project.",
+          "duration": "1 Month",
+          "features": [
+            "Foundation training",
+            "1 mini project",
+            "Certificate"
+          ],
+          "weeksTotal": 4,
+          "feeFormatted": "₹5,999",
+          "durationMonths": 1,
+          "certificateType": "Certificate of Participation",
+          "liveProjectRole": "Guided tasks under senior mentor review."
+        },
+        "_tierPricing": {
+          "builder": {
+            "fee": 9999,
+            "label": "2 Months",
+            "months": 2
+          },
+          "explorer": {
+            "fee": 5999,
+            "label": "1 Month",
+            "months": 1
+          },
+          "professional": {
+            "fee": 14999,
+            "label": "3 Months",
+            "months": 3
+          }
+        },
+        "_tierPricingEnabled": true
+      },
+      "tierPricingEnabled": true,
+      "tierPricing": {
+        "builder": {
+          "fee": 9999,
+          "label": "2 Months",
+          "months": 2
+        },
+        "explorer": {
+          "fee": 5999,
+          "label": "1 Month",
+          "months": 1
+        },
+        "professional": {
+          "fee": 14999,
+          "label": "3 Months",
+          "months": 3
+        }
+      },
+      "faqs": []
     }
   ],
-  "certificates": [],
+  "certificates": [
+    {
+      "id": "VGMST/INT/2026/22",
+      "enrolmentId": null,
+      "studentName": "S.S.Cibi varun",
+      "studentEmail": "mathivgm8@gmail.com",
+      "courseTitle": "AI-Powered Mobile App Development Internship",
+      "planLevel": "Builder Plan (8 Weeks)",
+      "completionDate": "25 November 2026",
+      "grade": "Distinction (Grade A+)",
+      "projectTitle": "Book Bazar",
+      "skills": [
+        "Flutter",
+        "Dart",
+        "Firebase",
+        "Git"
+      ],
+      "authorizedSignatory": "Director of Academic Engineering, VGM Soft Tech",
+      "verificationStatus": "verified",
+      "createdAt": "2026-11-25T14:50:24.925+00:00",
+      "updatedAt": "2026-11-25T14:50:24.925+00:00"
+    }
+  ],
   "plans": {
     "explorer": {
       "id": "explorer",

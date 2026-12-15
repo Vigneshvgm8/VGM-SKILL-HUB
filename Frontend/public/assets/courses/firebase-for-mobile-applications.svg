@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225"><rect width="400" height="225" fill="#FFFBEB"/><circle cx="340" cy="36" r="85" fill="#FDE68A" opacity="0.55"/><circle cx="60" cy="195" r="65" fill="#FDE68A" opacity="0.45"/>
+      <rect x="148" y="34" width="104" height="158" rx="18" fill="#111827" />
+      <rect x="156" y="46" width="88" height="134" rx="12" fill="#FFFFFF" />
+      <rect x="166" y="60" width="68" height="22" rx="6" fill="#D97706" />
+      <text x="200" y="75" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="9" font-weight="bold">FIREBASE</text>
+      <rect x="166" y="92" width="68" height="10" rx="5" fill="#E2E8F0" />
+      <rect x="166" y="108" width="52" height="10" rx="5" fill="#E2E8F0" />
+      <circle cx="200" cy="148" r="14" fill="#FFFBEB" stroke="#D97706" stroke-width="2.5" />
+    </svg>

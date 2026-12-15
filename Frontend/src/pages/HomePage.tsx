@@ -394,7 +394,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.2 }}
+            viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.6 }}
             className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-emerald-500/20 shadow-xs"
           >
@@ -432,7 +432,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
             <motion.div
               initial={{ opacity: 0, y: 25 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.2 }}
+              viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.6, delay: 0.05 }}
               className="p-6 rounded-3xl bg-white border border-black/[0.08] hover:border-emerald-500/40 hover:shadow-[0_20px_40px_-15px_rgba(30,158,84,0.12)] transition-all group"
             >
@@ -446,7 +446,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
             <motion.div
               initial={{ opacity: 0, y: 25 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.2 }}
+              viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.6, delay: 0.12 }}
               className="p-6 rounded-3xl bg-white border border-black/[0.08] hover:border-amber-500/40 hover:shadow-[0_20px_40px_-15px_rgba(217,119,6,0.12)] transition-all group"
             >
@@ -460,21 +460,23 @@ export async function createStudentEnrollment(req: Request, res: Response) {
             <motion.div
               initial={{ opacity: 0, y: 25 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.2 }}
+              viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.6, delay: 0.18 }}
               className="p-6 rounded-3xl bg-white border border-black/[0.08] hover:border-emerald-500/40 hover:shadow-[0_20px_40px_-15px_rgba(30,158,84,0.12)] transition-all group"
             >
               <span className="text-4xl sm:text-5xl lg:text-6xl font-black text-[#1E9E54] block tabular-nums tracking-tight font-heading group-hover:scale-105 transition-transform">
-                <AnimatedCounter value={PLACEMENT_STATS.totalAlumniPlaced} />
+                {courses.length}
               </span>
-              <p className="text-xs text-[#111111] font-heading font-bold uppercase tracking-wider mt-2">Interns &amp; Alumni Placed</p>
-              <p className="text-[11px] text-[#777777] font-mono mt-0.5">Across 450+ Tech Companies</p>
+              <p className="text-xs text-[#111111] font-heading font-bold uppercase tracking-wider mt-2">Courses &amp; Internship Tracks</p>
+              <p className="text-[11px] text-[#777777] font-mono mt-0.5">
+                Across {new Set(courses.map(c => c.category).filter(Boolean)).size} Tech Domains
+              </p>
             </motion.div>
 
             <motion.div
               initial={{ opacity: 0, y: 25 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.2 }}
+              viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.6, delay: 0.24 }}
               className="p-6 rounded-3xl bg-white border border-black/[0.08] hover:border-black/30 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.08)] transition-all group"
             >
@@ -491,7 +493,6 @@ export async function createStudentEnrollment(req: Request, res: Response) {
           <div className="pt-6 border-t border-black/[0.08] flex flex-wrap items-center justify-center gap-4 sm:gap-8 text-xs text-[#666666] font-mono uppercase tracking-wider">
             {[
               { icon: Shield, text: 'VGM Soft Tech Enterprise Division' },
-              { icon: Award, text: 'ISO 9001:2015 Certified Curriculum' },
               { icon: GraduationCap, text: 'Official Stamped Relieving Letter' },
               { icon: MapPin, text: 'Saibaba Colony Tech Hub, Coimbatore' },
             ].map((acc, idx) => {
@@ -501,7 +502,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                   key={acc.text}
                   initial={{ opacity: 0, y: 16, scale: 0.94 }}
                   whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                  viewport={{ once: false, amount: 0.2 }}
+                  viewport={{ once: true, amount: 0.2 }}
                   transition={{ duration: 0.55, delay: idx * 0.07, ease: LUSION_EASE }}
                   whileHover={{ y: -3, scale: 1.03 }}
                   className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white border border-black/[0.06] hover:border-[#1E9E54]/40 shadow-2xs transition-colors"
@@ -611,7 +612,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                     type="button"
                     initial={{ opacity: 0, y: 18 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: false, amount: 0.2 }}
+                    viewport={{ once: true, amount: 0.2 }}
                     transition={{ duration: 0.5, delay: idx * 0.06, ease: LUSION_EASE }}
                     whileHover={{ y: -3, scale: 1.015 }}
                     whileTap={{ scale: 0.98 }}
@@ -728,88 +729,57 @@ export async function createStudentEnrollment(req: Request, res: Response) {
             </div>
           </div>
 
-          {/* Filter Bar with LayoutId Spring Indicator */}
-          <LusionRevealBlock variant="rise" className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-2">
-            
-            {/* Sort Switcher */}
-            <div className="inline-flex items-center p-1 rounded-full border border-black/10 bg-white shadow-xs shrink-0">
-              {(['Featured', 'Popular', 'Recent'] as const).map((sort) => {
-                const isSortActive = activeSort === sort;
-                return (
-                  <button
-                    key={sort}
-                    type="button"
-                    onClick={() => setActiveSort(sort)}
-                    className={`relative px-4 py-1.5 text-xs font-mono uppercase tracking-wider rounded-full transition-colors cursor-pointer z-10 ${
-                      isSortActive ? 'text-white font-bold' : 'text-[#666666] hover:text-[#111111]'
-                    }`}
+          {/* Main Category Domain Cards (Click heading to open courses in that domain) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 pb-8">
+            {Array.from(new Set(courses.map(c => c.category).filter(Boolean))).map((categoryName, idx) => {
+              const catCourses = courses.filter(c => c.category === categoryName);
+              const sampleTitles = catCourses.slice(0, 3).map(c => c.title);
+              return (
+                <motion.div
+                  key={categoryName}
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.45, delay: idx * 0.06, ease: LUSION_EASE }}
+                >
+                  <Link
+                    to={`/courses?category=${encodeURIComponent(categoryName)}`}
+                    className="group block h-full p-7 sm:p-8 rounded-3xl bg-white border border-black/[0.08] hover:border-[#1E9E54]/60 shadow-xs hover:shadow-[0_20px_50px_-15px_rgba(30,158,84,0.18)] transition-all duration-300 space-y-5"
                   >
-                    {isSortActive && (
-                      <motion.span
-                        layoutId="home-sort-pill"
-                        transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                        className="absolute inset-0 bg-[#111111] rounded-full -z-10 shadow-xs"
-                      />
-                    )}
-                    {sort}
-                  </button>
-                );
-              })}
-            </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="px-3 py-1 rounded-full bg-[#E9F9EF] border border-[#1E9E54]/20 text-[#14723B] text-xs font-mono font-bold">
+                        {catCourses.length} {catCourses.length === 1 ? 'Course' : 'Courses'}
+                      </span>
+                      <span className="w-9 h-9 rounded-full bg-[#F7F8FA] group-hover:bg-[#1E9E54] text-[#111111] group-hover:text-white flex items-center justify-center transition-colors">
+                        <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                      </span>
+                    </div>
 
-            {/* Category Filter Chips */}
-            <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-1" style={{ scrollbarWidth: 'none' }}>
-              {['All', 'Mobile Development', 'Full-Stack Web', 'AI & Data Science', 'Cloud & DevOps', 'Cybersecurity', 'UI/UX Design'].map((cat) => {
-                const isCatActive = featuredCategory === cat;
-                return (
-                  <motion.button
-                    key={cat}
-                    type="button"
-                    whileHover={{ y: -2, scale: 1.03 }}
-                    whileTap={{ scale: 0.96 }}
-                    onClick={() => setFeaturedCategory(cat)}
-                    className={`relative px-4 py-1.5 rounded-full text-xs font-mono uppercase tracking-wider transition-colors whitespace-nowrap cursor-pointer ${
-                      isCatActive
-                        ? 'text-white font-bold shadow-xs'
-                        : 'bg-white border border-black/10 text-[#666666] hover:text-[#111111] hover:border-black/30'
-                    }`}
-                  >
-                    {isCatActive && (
-                      <motion.span
-                        layoutId="home-cat-pill"
-                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                        className="absolute inset-0 bg-[#1E9E54] rounded-full -z-10"
-                      />
-                    )}
-                    {cat}
-                  </motion.button>
-                );
-              })}
-            </div>
-          </LusionRevealBlock>
+                    <div className="space-y-2">
+                      <h3 className="text-2xl sm:text-3xl font-black text-[#111111] group-hover:text-[#1E9E54] transition-colors font-heading tracking-tight">
+                        {categoryName}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[#666666] leading-relaxed">
+                        Includes {sampleTitles.join(', ')}{catCourses.length > 3 ? ` & ${catCourses.length - 3} more` : ''}.
+                      </p>
+                    </div>
 
-          {/* 2-Column Asymmetric Lusion Featured Work Scroll Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-20 items-start pt-6 pb-8">
-            {filteredCourses.map((course, idx) => (
-              <LusionFeaturedCard
-                key={course.id}
-                course={course}
-                index={idx}
-                isOffset={idx % 2 === 1}
-                onOpenSyllabus={(slug) => {
-                  setSyllabusCourseSlug(slug);
-                  setIsSyllabusModalOpen(true);
-                }}
-              />
-            ))}
+                    <div className="pt-2 border-t border-black/[0.06] flex items-center justify-between text-xs font-mono font-bold text-[#14723B]">
+                      <span>Explore {categoryName}</span>
+                      <span>View Tracks &rarr;</span>
+                    </div>
+                  </Link>
+                </motion.div>
+              );
+            })}
           </div>
 
           {/* Bottom All Tracks Magnetic Lusion CTA */}
-          <div className="pt-8 text-center">
+          <div className="pt-4 text-center">
             <LusionMagnetic strength={10}>
               <Link to="/courses" className="lusion-cta-btn">
                 <span className="cta-dot" />
-                <span className="cta-text">Enter Interactive 3D Poster Shelf ({courses.length} Tracks)</span>
+                <span className="cta-text">Explore All {courses.length} Tracks</span>
                 <span className="cta-arrow">
                   <ArrowRight className="w-4 h-4" />
                 </span>
@@ -862,7 +832,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                     key={idx}
                     initial={{ opacity: 0, x: -16 }}
                     whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: false, amount: 0.2 }}
+                    viewport={{ once: true, amount: 0.2 }}
                     transition={{ duration: 0.5, delay: idx * 0.08, ease: LUSION_EASE }}
                     className="flex items-start gap-2"
                   >
@@ -898,7 +868,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                     key={idx}
                     initial={{ opacity: 0, x: 16 }}
                     whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: false, amount: 0.2 }}
+                    viewport={{ once: true, amount: 0.2 }}
                     transition={{ duration: 0.5, delay: 0.08 + idx * 0.08, ease: LUSION_EASE }}
                     className="flex items-start gap-2"
                   >
@@ -1053,7 +1023,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                   key={line}
                   initial={{ opacity: 0, x: -18 }}
                   whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: false, amount: 0.2 }}
+                  viewport={{ once: true, amount: 0.2 }}
                   transition={{ duration: 0.5, delay: i * 0.08, ease: LUSION_EASE }}
                   className="flex items-center gap-3"
                 >
@@ -1268,7 +1238,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                       type="button"
                       initial={{ opacity: 0, x: -20 }}
                       whileInView={{ opacity: 1, x: 0 }}
-                      viewport={{ once: false, amount: 0.2 }}
+                      viewport={{ once: true, amount: 0.2 }}
                       transition={{ duration: 0.5, delay: idx * 0.08, ease: LUSION_EASE }}
                       whileHover={{ x: 4, scale: 1.01 }}
                       whileTap={{ scale: 0.99 }}
@@ -1529,7 +1499,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                 key={idx}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: false, amount: 0.2 }}
+                viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.6, delay: idx * 0.1 }}
                 className="p-7 sm:p-8 rounded-3xl bg-white border border-black/[0.08] hover:border-emerald-500/40 hover:shadow-xl transition-all flex flex-col justify-between"
               >
@@ -1607,7 +1577,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                     key={tile.title}
                     initial={{ opacity: 0, y: 16, scale: 0.96 }}
                     whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                    viewport={{ once: false, amount: 0.2 }}
+                    viewport={{ once: true, amount: 0.2 }}
                     transition={{ duration: 0.5, delay: tIdx * 0.07, ease: LUSION_EASE }}
                     whileHover={{ y: -3, borderColor: 'rgba(30,158,84,0.4)' }}
                     className="p-3.5 rounded-xl bg-white border border-black/[0.06] shadow-2xs transition-colors"
@@ -1665,7 +1635,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
           <motion.div
             initial={{ opacity: 0, y: 36, scale: 0.96 }}
             whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: false, amount: 0.15 }}
+            viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: 0.85, ease: LUSION_EASE }}
             className="rounded-3xl bg-[#111111] text-white p-8 sm:p-14 relative overflow-hidden shadow-2xl"
           >
