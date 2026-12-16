@@ -18,12 +18,5 @@ export const ADMIN_PORTAL_URL = 'https://adminskillhub.vgmsofttech.com';
  */
 export function getApiUrl(path: string): string {
   const clean = path.startsWith('/') ? path : `/${path}`;
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname.toLowerCase();
-    // If running on local development with proxy
-    if (host === 'localhost' || host === '127.0.0.1') {
-      return clean;
-    }
-  }
   return `${API_BASE_URL}${clean}`;
 }

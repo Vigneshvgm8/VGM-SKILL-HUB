@@ -40,17 +40,9 @@ import { BATCH_OPTIONS } from '../config/programData.js';
 import { ASSESSMENT_QUESTIONS } from '../config/assessmentQuestions.js';
 import { COURSES_CATALOG } from '../config/coursesData.js';
 
-const API_BASE = (typeof window !== 'undefined' && 
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-    ? ''
-    : 'https://vgm-skill-hub.onrender.com'
-);
+const API_BASE = 'https://vgm-skill-hub.onrender.com';
 
-const FRONTEND_URL = (typeof window !== 'undefined' &&
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-    ? 'http://localhost:3000'
-    : 'https://skillhub.vgmsofttech.com'
-);
+const FRONTEND_URL = 'https://skillhub.vgmsofttech.com';
 
 function getSafeExternalUrl(url?: string | null): string | null {
   if (!url) return null;
@@ -845,10 +837,7 @@ export const AdminDashboard: React.FC = () => {
   };
 
   const handleShareCourse = async (course: any) => {
-    const isLocal =
-      typeof window !== 'undefined' &&
-      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-    const origin = isLocal ? 'http://localhost:3000' : 'https://skillhub.vgmsofttech.com';
+    const origin = 'https://skillhub.vgmsofttech.com';
     const courseUrl = `${origin}/courses/${course.slug}`;
 
     try {
@@ -2354,7 +2343,7 @@ export const AdminDashboard: React.FC = () => {
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
                     <a
-                      href={`${typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:3000' : 'https://skillhub.vgmsofttech.com'}/courses/${course.slug}`}
+                      href={`https://skillhub.vgmsofttech.com/courses/${course.slug}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-xs text-[#1E7A46] hover:underline flex items-center gap-1 font-semibold"
