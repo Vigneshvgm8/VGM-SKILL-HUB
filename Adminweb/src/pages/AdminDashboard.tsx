@@ -40,7 +40,7 @@ import { BATCH_OPTIONS } from '../config/programData.js';
 import { ASSESSMENT_QUESTIONS } from '../config/assessmentQuestions.js';
 import { COURSES_CATALOG } from '../config/coursesData.js';
 
-const API_BASE = 'https://vgm-skill-hub.onrender.com';
+const API_BASE = import.meta.env.DEV ? '' : 'https://vgm-skill-hub.onrender.com';
 
 const FRONTEND_URL = 'https://skillhub.vgmsofttech.com';
 
@@ -319,7 +319,11 @@ export const AdminDashboard: React.FC = () => {
           setCurrentUser(data.user);
           if (data.user.role === 'staff') {
             const firstAllowed = data.user.permissions?.find((p: any) => p.canView)?.menuKey;
-            if (firstAllowed && !searchParams.get('tab')) {
+            const currentUrlTab = searchParams.get('tab');
+            const isCurrentAllowed = Boolean(
+              currentUrlTab && data.user.permissions?.some((p: any) => p.menuKey === currentUrlTab && p.canView)
+            );
+            if (firstAllowed && !isCurrentAllowed) {
               setActiveTab(firstAllowed);
             }
           }
@@ -352,6 +356,8 @@ export const AdminDashboard: React.FC = () => {
     setToken(null);
     setCurrentUser(null);
     setIsAuthenticated(false);
+    setActiveTabState('enrolments');
+    setSearchParams({}, { replace: true });
     sessionStorage.removeItem('vgm_admin_token');
     localStorage.removeItem('vgm_admin_token');
   };
