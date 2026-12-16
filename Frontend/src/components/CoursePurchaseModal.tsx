@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { CourseItem } from '../config/coursesData.js';
 import { getApiUrl } from '../config/api.js';
 import { 
@@ -49,6 +49,7 @@ export const CoursePurchaseModal: React.FC<CoursePurchaseModalProps> = ({
   const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(null);
 
   // Submission state
+  const [agreedPolicies, setAgreedPolicies] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -160,7 +161,11 @@ export const CoursePurchaseModal: React.FC<CoursePurchaseModalProps> = ({
     try {
       const res = await fetch(getApiUrl('/api/validate-coupon'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
         body: JSON.stringify({
           code: couponCode.trim(),
           planId: selectedTier,
@@ -168,14 +173,15 @@ export const CoursePurchaseModal: React.FC<CoursePurchaseModalProps> = ({
         })
       });
       const data = await res.json();
-      if (res.ok && data.success) {
-        setAppliedDiscount(data.discountAmount);
-        setAppliedCouponCode(data.coupon.code);
+      if (res.ok && (data.valid || data.success)) {
+        const resolvedCode = data.code || data.coupon?.code || couponCode.trim().toUpperCase();
+        setAppliedDiscount(Number(data.discountAmount) || 0);
+        setAppliedCouponCode(resolvedCode);
         setCouponError(null);
       } else {
         setAppliedDiscount(0);
         setAppliedCouponCode(null);
-        setCouponError(data.error || 'Invalid coupon code');
+        setCouponError(data.message || data.error || 'Invalid coupon code');
       }
     } catch {
       setCouponError('Network error checking coupon');
@@ -186,8 +192,31 @@ export const CoursePurchaseModal: React.FC<CoursePurchaseModalProps> = ({
 
   const handleProceedToPayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setErrorMessage(null);
+
+    if (!fullName.trim()) {
+      setErrorMessage('Full name is required.');
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      setErrorMessage('Please enter a valid email address.');
+      return;
+    }
+
+    const cleanMobile = mobile.replace(/\D/g, '');
+    if (!/^[6-9]\d{9}$/.test(cleanMobile)) {
+      setErrorMessage('Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.');
+      return;
+    }
+
+    if (!agreedPolicies) {
+      setErrorMessage('Please agree to the Terms, Privacy Policy, and Refund Policy to proceed.');
+      return;
+    }
+
+    setIsSubmitting(true);
 
     try {
       const payload = {
@@ -222,7 +251,11 @@ export const CoursePurchaseModal: React.FC<CoursePurchaseModalProps> = ({
 
       const res = await fetch(getApiUrl('/api/create-order'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
         body: JSON.stringify(payload)
       });
 
@@ -534,6 +567,21 @@ export const CoursePurchaseModal: React.FC<CoursePurchaseModalProps> = ({
                   <span className="text-xl font-mono text-[#1E9E54]">₹{finalFee.toLocaleString('en-IN')}</span>
                 </div>
               </div>
+
+              <label className="flex items-start gap-2.5 text-xs text-[#555555] cursor-pointer select-none bg-slate-50 p-3 rounded-xl border border-black/5">
+                <input
+                  type="checkbox"
+                  checked={agreedPolicies}
+                  onChange={(e) => setAgreedPolicies(e.target.checked)}
+                  className="mt-0.5 rounded border-black/20 text-[#1E9E54] focus:ring-[#1E9E54]"
+                />
+                <span>
+                  I agree to the{' '}
+                  <Link to="/terms" target="_blank" rel="noopener noreferrer" className="underline font-semibold text-[#1E9E54]">Terms</Link>,{' '}
+                  <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="underline font-semibold text-[#1E9E54]">Privacy Policy</Link>, and{' '}
+                  <Link to="/refund" target="_blank" rel="noopener noreferrer" className="underline font-semibold text-[#1E9E54]">Refund Policy</Link>.
+                </span>
+              </label>
 
               {errorMessage && (
                 <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">

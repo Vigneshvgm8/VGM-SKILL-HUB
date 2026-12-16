@@ -518,7 +518,26 @@ export function getNextEnrollmentNumber(): string {
   return `VGM-2026-${String(nextSeq).padStart(4, '0')}`;
 }
 
+let lastEnrolmentSyncAt = 0;
+const ENROLMENT_SYNC_TTL_MS = 15_000;
+
 export const DB = {
+  async syncEnrolmentsFromSupabase(force = false): Promise<void> {
+    if (!SupabaseService.isAvailable()) return;
+    const now = Date.now();
+    if (!force && now - lastEnrolmentSyncAt < ENROLMENT_SYNC_TTL_MS) return;
+    try {
+      const remote = await SupabaseService.getEnrolments();
+      if (Array.isArray(remote)) {
+        db.enrolments = remote;
+        lastEnrolmentSyncAt = Date.now();
+        saveDB();
+      }
+    } catch (e: any) {
+      console.warn('[SUPABASE SYNC WARN] syncEnrolmentsFromSupabase:', e?.message || e);
+    }
+  },
+
   getEnrolments(): Enrolment[] {
     return [...db.enrolments].sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()

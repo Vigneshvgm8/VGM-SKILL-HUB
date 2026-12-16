@@ -26,11 +26,11 @@ export const Logo: React.FC<LogoProps> = ({
   const isDark = variant === 'dark';
 
   return (
-    <div className={`inline-flex items-center select-none ${isDark ? 'bg-white px-2 py-0.5 rounded-xl shadow-xs' : 'bg-transparent'} ${className}`}>
+    <div className={`inline-flex items-center select-none cursor-pointer ${isDark ? 'bg-white px-2 py-0.5 rounded-xl shadow-xs' : 'bg-transparent'} ${className}`}>
       <img
         src="/assets/logo.png"
         alt="VGM Skill Hub"
-        className={`${heightClass} w-auto object-contain transition-transform duration-200 group-hover:scale-105`}
+        className={`${heightClass} w-auto object-contain transition-transform duration-300 ease-out hover:scale-110 group-hover:scale-110`}
         loading="eager"
       />
     </div>

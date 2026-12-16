@@ -20,22 +20,31 @@ export interface AdminStats {
   reviewedProjectsCount: number;
 }
 
+let memoryAdminToken: string | null = null;
+
 export function getAdminToken(): string | null {
-  return localStorage.getItem('vgm_admin_token');
+  return memoryAdminToken;
 }
 
 export function setAdminToken(token: string) {
-  localStorage.setItem('vgm_admin_token', token);
+  memoryAdminToken = token;
 }
 
 export function removeAdminToken() {
-  localStorage.removeItem('vgm_admin_token');
+  memoryAdminToken = null;
+  if (typeof window !== 'undefined') {
+    sessionStorage.removeItem('vgm_admin_token');
+    localStorage.removeItem('vgm_admin_token');
+  }
 }
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const token = getAdminToken();
+  const method = (options.method || 'GET').toUpperCase();
+  const isStateChanging = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    ...(isStateChanging ? { 'X-Requested-With': 'XMLHttpRequest' } : {}),
     ...(options.headers as Record<string, string>),
   };
 
@@ -44,7 +53,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
   }
 
   const url = endpoint.startsWith('http') ? endpoint : `${API_BASE}${endpoint}`;
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(url, { ...options, headers, credentials: 'include' });
 
   if (res.status === 401) {
     removeAdminToken();
@@ -72,6 +81,14 @@ export const AdminAPI = {
       setAdminToken(data.token);
     }
     return data;
+  },
+
+  async logout() {
+    try {
+      await request<{ success: boolean }>('/api/admin/logout', { method: 'POST' });
+    } finally {
+      removeAdminToken();
+    }
   },
 
   // Stats

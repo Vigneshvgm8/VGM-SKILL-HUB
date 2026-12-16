@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { CourseItem, COURSES_CATALOG } from '../config/coursesData.js';
@@ -48,7 +48,10 @@ import {
   GraduationCap,
   FileText,
   Calendar,
+  ChevronLeft,
   ChevronRight,
+  Pause,
+  ArrowLeft,
   Layers,
   Shield,
   RotateCcw
@@ -110,7 +113,7 @@ export const HomePage: React.FC = () => {
   const [activeSort, setActiveSort] = useState<'Featured' | 'Popular' | 'Recent'>('Featured');
   const [isSyllabusModalOpen, setIsSyllabusModalOpen] = useState<boolean>(false);
   const [syllabusCourseSlug, setSyllabusCourseSlug] = useState<string>('ai-mobile-app');
-  const [scrollProgress, setScrollProgress] = useState<number>(0);
+  const scrollBarRef = useRef<HTMLDivElement>(null);
 
   // Interactive Live Sprint Simulator State
   const [testState, setTestState] = useState<'idle' | 'running' | 'passed'>('idle');
@@ -124,20 +127,28 @@ export const HomePage: React.FC = () => {
           setCourses(data.courses);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   useEffect(() => {
-    const handleScroll = () => {
+    let rafId = 0;
+    const updateScrollBar = () => {
+      rafId = 0;
+      const el = scrollBarRef.current;
+      if (!el) return;
       const scrollTotal = document.documentElement.scrollHeight - window.innerHeight;
-      if (scrollTotal > 0) {
-        const pct = Math.min(100, Math.max(0, (window.scrollY / scrollTotal) * 100));
-        setScrollProgress(pct);
-      }
+      const ratio = scrollTotal > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollTotal)) : 0;
+      el.style.transform = `scaleX(${ratio})`;
+    };
+    const handleScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateScrollBar);
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
+    updateScrollBar();
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // Run Test Sprint Simulation
@@ -227,6 +238,33 @@ export async function createStudentEnrollment(req: Request, res: Response) {
       });
   }, [courses, featuredCategory, activeSort]);
 
+  const trackCategories = useMemo(() => {
+    const names = Array.from(new Set(courses.map(c => c.category).filter(Boolean)));
+    return names.map((name) => {
+      const catCourses = courses.filter(c => c.category === name);
+      return {
+        name,
+        courses: catCourses,
+        sampleTitles: catCourses.slice(0, 3).map(c => c.title),
+      };
+    });
+  }, [courses]);
+
+  const [activeTrackIndex, setActiveTrackIndex] = useState(0);
+  const [isTrackCarouselPaused, setIsTrackCarouselPaused] = useState(false);
+
+  useEffect(() => {
+    if (isTrackCarouselPaused || trackCategories.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setActiveTrackIndex(prev => (prev + 1) % trackCategories.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [isTrackCarouselPaused, trackCategories.length]);
+
+  const safeTrackIndex = trackCategories.length > 0 ? activeTrackIndex % trackCategories.length : 0;
+  const prevTrackIndex = trackCategories.length > 0 ? (safeTrackIndex - 1 + trackCategories.length) % trackCategories.length : 0;
+  const nextTrackIndex = trackCategories.length > 0 ? (safeTrackIndex + 1) % trackCategories.length : 0;
+
   return (
     <div className="relative bg-[#FFFFFF] text-[#111111] min-h-screen selection:bg-[#43C170]/30 selection:text-[#111111]">
 
@@ -235,17 +273,18 @@ export async function createStudentEnrollment(req: Request, res: Response) {
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       <CinematicBackground />
 
-      {/* Top Scroll Progress Hairline */}
+      {/* Top Scroll Progress Hairline (GPU transform, zero React re-renders) */}
       <div
-        className="fixed top-0 left-0 h-[2.5px] bg-gradient-to-r from-transparent via-[#1E9E54] to-[#43C170] z-50 transition-all duration-100 ease-out pointer-events-none shadow-[0_0_12px_rgba(30,158,84,0.6)]"
-        style={{ width: `${scrollProgress}%` }}
+        ref={scrollBarRef}
+        className="fixed top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-transparent via-[#1E9E54] to-[#43C170] z-50 origin-left pointer-events-none will-change-transform"
+        style={{ transform: 'scaleX(0)' }}
       />
 
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       {/* 1. SECTION: MOTIONSITES CINEMATIC HERO (#home-hero)          */}
       {/*    (100% UNTOUCHED AS EXPLICITLY REQUESTED BY USER)          */}
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-<section
+      <section
         id="home-hero"
         className="relative z-10 flex flex-col justify-center px-4 sm:px-8 lg:px-12 pt-28 sm:pt-36 pb-16 overflow-hidden bg-[#09090b] min-h-[78vh] lg:min-h-[84vh]"
       >
@@ -387,7 +426,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       {/* 2. SECTION: STATS STRIP WITH CINEMATIC TELEMETRY (#home-stats) */}
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-      <section className="relative z-10 border-y border-black/[0.08] bg-[#F8FAFC]/95 backdrop-blur-2xl py-14 px-4 sm:px-8">
+      <section className="relative z-10 border-y border-black/[0.08] bg-[#F8FAFC] py-14 px-4 sm:px-8">
         <div className="max-w-7xl mx-auto space-y-10">
 
           {/* Live Cohort Status Banner */}
@@ -426,9 +465,9 @@ export async function createStudentEnrollment(req: Request, res: Response) {
             </div>
           </motion.div>
 
-          {/* 4 Interactive Metric Telemetry Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
-            
+          {/* 3 Interactive Metric Telemetry Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
+
             <motion.div
               initial={{ opacity: 0, y: 25 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -441,20 +480,6 @@ export async function createStudentEnrollment(req: Request, res: Response) {
               </span>
               <p className="text-xs text-[#111111] font-heading font-bold uppercase tracking-wider mt-2">Highest Tech CTC</p>
               <p className="text-[11px] text-[#777777] font-mono mt-0.5">Top Product Engineering Role</p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 25 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.6, delay: 0.12 }}
-              className="p-6 rounded-3xl bg-white border border-black/[0.08] hover:border-amber-500/40 hover:shadow-[0_20px_40px_-15px_rgba(217,119,6,0.12)] transition-all group"
-            >
-              <span className="text-4xl sm:text-5xl lg:text-6xl font-black text-[#D97706] block tabular-nums tracking-tight font-heading group-hover:scale-105 transition-transform">
-                <AnimatedCounter value={PLACEMENT_STATS.averagePackage} />
-              </span>
-              <p className="text-xs text-[#111111] font-heading font-bold uppercase tracking-wider mt-2">Average Fresher Package</p>
-              <p className="text-[11px] text-[#777777] font-mono mt-0.5">Software Development Engineer</p>
             </motion.div>
 
             <motion.div
@@ -534,7 +559,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                   <span>[02 // REAL-WORLD INTERNSHIP DYNAMICS]</span>
                 </div>
               </LusionRevealBlock>
-              
+
               <CinematicTextReveal
                 text="Not Just Classes."
                 tag="h2"
@@ -580,7 +605,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
           </div>
 
           {/* Interactive Daily Internship Routine Simulator */}
-          <LusionRevealBlock variant="scale" className="rounded-[32px] border border-black/[0.08] bg-[#F8FAFC]/90 backdrop-blur-2xl p-6 sm:p-10 shadow-xs space-y-8">
+          <LusionRevealBlock variant="scale" className="rounded-[32px] border border-black/[0.08] bg-[#F8FAFC] p-6 sm:p-10 shadow-xs space-y-8">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-black/[0.08]">
               <div>
                 <LusionMaskLine>
@@ -617,11 +642,10 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                     whileHover={{ y: -3, scale: 1.015 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => setActiveRoutineIndex(idx)}
-                    className={`p-4 rounded-2xl text-left border transition-colors cursor-pointer relative overflow-hidden ${
-                      isSelected
+                    className={`p-4 rounded-2xl text-left border transition-colors cursor-pointer relative overflow-hidden ${isSelected
                         ? 'bg-white border-[#1E9E54] shadow-md ring-1 ring-[#1E9E54]/20'
                         : 'bg-white/60 border-black/[0.06] hover:bg-white hover:border-black/20'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-[10px] font-mono font-bold text-[#888888]">
@@ -634,9 +658,8 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                     <p className={`text-xs font-bold leading-snug ${isSelected ? 'text-[#111111]' : 'text-slate-600'}`}>
                       {item.title}
                     </p>
-                    <span className={`mt-2 inline-block text-[9px] font-mono font-bold px-2 py-0.5 rounded-full ${
-                      isSelected ? 'bg-emerald-50 text-[#14723B]' : 'bg-slate-100 text-slate-500'
-                    }`}>
+                    <span className={`mt-2 inline-block text-[9px] font-mono font-bold px-2 py-0.5 rounded-full ${isSelected ? 'bg-emerald-50 text-[#14723B]' : 'bg-slate-100 text-slate-500'
+                      }`}>
                       {item.phase}
                     </span>
                   </motion.button>
@@ -693,16 +716,20 @@ export async function createStudentEnrollment(req: Request, res: Response) {
 
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       {/* 4. SECTION: PRODUCTION TRACKS SHOWCASE (#home-featured)      */}
-      {/*    (LUSION.CO FEATURED WORK SCROLL & KINETIC CARD ENGINE)   */}
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-      <section id="home-featured" className="relative z-10 py-24 sm:py-32 px-4 sm:px-8 lg:px-12 bg-[#F8FAFC]/95 backdrop-blur-2xl border-y border-black/[0.08] overflow-hidden">
-        <div className="max-w-7xl mx-auto space-y-14">
+      <section
+        id="home-featured"
+        className="relative z-10 py-20 sm:py-28 px-4 sm:px-8 lg:px-12 bg-gradient-to-br from-[#F7FAF7] via-[#F1F6F2] to-[#E2EFE6] border-y border-black/[0.06] overflow-hidden"
+      >
+        {/* Subtle ambient sage glow */}
+        <div className="pointer-events-none absolute -bottom-24 -right-24 w-[420px] h-[420px] rounded-full bg-[#43C170]/15 blur-3xl" />
 
+        <div className="max-w-7xl mx-auto space-y-12 relative">
           <LusionCrosshairRow count={5} label="03 // FEATURED ENGINEERING WORK" />
 
-          {/* Section Header */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-10 border-b border-black/[0.08]">
-            <div className="space-y-3">
+          {/* Section Header (2-column matching reference) */}
+          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-8">
+            <div className="space-y-3 lg:max-w-xl">
               <LusionRevealBlock variant="left">
                 <div className="font-mono text-xs text-[#1E9E54] uppercase tracking-[0.25em] font-bold flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-[#1E9E54] animate-pulse" />
@@ -712,70 +739,276 @@ export async function createStudentEnrollment(req: Request, res: Response) {
               <CinematicTextReveal
                 text="The 2026 Engineering Tracks"
                 tag="h2"
-                className="text-4xl sm:text-6xl lg:text-7xl font-black text-[#111111] tracking-[-0.04em] font-heading leading-tight"
+                className="text-4xl sm:text-5xl lg:text-6xl font-black text-[#163020] tracking-[-0.03em] font-heading leading-[1.06]"
               />
             </div>
 
-            <div className="lg:max-w-md space-y-1 font-mono text-xs text-[#666666] uppercase tracking-widest leading-relaxed">
-              <LusionMaskLine delay={0.05}>
-                <span>Every course is built around live client codebases,</span>
-              </LusionMaskLine>
-              <LusionMaskLine delay={0.12}>
-                <span>1-on-1 code reviews, and verifiable experience</span>
-              </LusionMaskLine>
-              <LusionMaskLine delay={0.18}>
-                <span>letters for your resume.</span>
-              </LusionMaskLine>
+            <div className="lg:max-w-md space-y-4">
+              <p className="text-sm sm:text-base text-[#4A5D52] leading-relaxed">
+                Every course is built around live client codebases, 1-on-1 code reviews, and verifiable experience letters for your career.
+              </p>
+              <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-white border border-black/[0.06] shadow-xs">
+                <span className="px-2.5 py-1 rounded-full bg-[#163A24] text-white text-xs font-bold font-mono">
+                  {courses.length}+
+                </span>
+                <span className="text-xs sm:text-sm font-semibold text-[#163020]">
+                  Verified Courses Across {trackCategories.length} Tracks
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Main Category Domain Cards (Click heading to open courses in that domain) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 pb-8">
-            {Array.from(new Set(courses.map(c => c.category).filter(Boolean))).map((categoryName, idx) => {
-              const catCourses = courses.filter(c => c.category === categoryName);
-              const sampleTitles = catCourses.slice(0, 3).map(c => c.title);
-              return (
-                <motion.div
-                  key={categoryName}
-                  initial={{ opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.45, delay: idx * 0.06, ease: LUSION_EASE }}
-                >
-                  <Link
-                    to={`/courses?category=${encodeURIComponent(categoryName)}`}
-                    className="group block h-full p-7 sm:p-8 rounded-3xl bg-white border border-black/[0.08] hover:border-[#1E9E54]/60 shadow-xs hover:shadow-[0_20px_50px_-15px_rgba(30,158,84,0.18)] transition-all duration-300 space-y-5"
+          {/* 3-Card Center-Focused Carousel */}
+          {trackCategories.length > 0 && (
+            <div
+              className="relative pt-4"
+              onMouseEnter={() => setIsTrackCarouselPaused(true)}
+              onMouseLeave={() => setIsTrackCarouselPaused(false)}
+            >
+              {/* Left / Right Floating Arrow Controls */}
+              {trackCategories.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTrackIndex(prevTrackIndex)}
+                    aria-label="Previous engineering track"
+                    className="hidden md:flex absolute -left-2 lg:-left-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-black/[0.06] shadow-md items-center justify-center text-[#163020] hover:bg-[#163A24] hover:text-white transition-all cursor-pointer"
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="px-3 py-1 rounded-full bg-[#E9F9EF] border border-[#1E9E54]/20 text-[#14723B] text-xs font-mono font-bold">
-                        {catCourses.length} {catCourses.length === 1 ? 'Course' : 'Courses'}
-                      </span>
-                      <span className="w-9 h-9 rounded-full bg-[#F7F8FA] group-hover:bg-[#1E9E54] text-[#111111] group-hover:text-white flex items-center justify-center transition-colors">
-                        <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                      </span>
-                    </div>
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTrackIndex(nextTrackIndex)}
+                    aria-label="Next engineering track"
+                    className="hidden md:flex absolute -right-2 lg:-right-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-black/[0.06] shadow-md items-center justify-center text-[#163020] hover:bg-[#163A24] hover:text-white transition-all cursor-pointer"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </>
+              )}
 
-                    <div className="space-y-2">
-                      <h3 className="text-2xl sm:text-3xl font-black text-[#111111] group-hover:text-[#1E9E54] transition-colors font-heading tracking-tight">
-                        {categoryName}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-[#666666] leading-relaxed">
-                        Includes {sampleTitles.join(', ')}{catCourses.length > 3 ? ` & ${catCourses.length - 3} more` : ''}.
-                      </p>
-                    </div>
+              {/* 3-Card Grid: Left (prev), Center (active), Right (next) */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center px-0 md:px-6">
+                {[prevTrackIndex, safeTrackIndex, nextTrackIndex].map((tIdx, slot) => {
+                  const track = trackCategories[tIdx];
+                  if (!track) return null;
+                  const isCenter = slot === 1;
+                  const lowerName = track.name.toLowerCase();
 
-                    <div className="pt-2 border-t border-black/[0.06] flex items-center justify-between text-xs font-mono font-bold text-[#14723B]">
-                      <span>Explore {categoryName}</span>
-                      <span>View Tracks &rarr;</span>
-                    </div>
-                  </Link>
-                </motion.div>
-              );
-            })}
-          </div>
+                  const renderIllustration = () => {
+                    if (lowerName.includes('ai')) {
+                      // Chat / Prompt bubbles illustration
+                      return (
+                        <div className="relative h-44 flex flex-col justify-center gap-3 px-2">
+                          <div className="w-[72%] rounded-2xl bg-white p-3.5 shadow-2xs space-y-2 self-start">
+                            <div className="h-2 w-24 rounded-full bg-[#DCE6DF]" />
+                            <div className="h-2 w-32 rounded-full bg-[#E8EFEA]" />
+                          </div>
+                          <div className="w-[78%] rounded-2xl bg-[#183121] p-3.5 shadow-sm space-y-2 self-end">
+                            <div className="h-2 w-28 rounded-full bg-[#4A6855]" />
+                            <div className="h-2 w-36 rounded-full bg-[#3A5644]" />
+                            <div className="h-2 w-20 rounded-full bg-[#3A5644]" />
+                          </div>
+                          <div className="absolute bottom-2 left-2 px-3 py-1.5 rounded-full bg-white shadow-sm border border-black/[0.04] flex items-center gap-1.5 text-[11px] font-bold text-[#163020]">
+                            <Check className="w-3 h-3 text-[#1E9E54]" />
+                            <span>{track.courses.length} AI Tracks</span>
+                          </div>
+                        </div>
+                      );
+                    }
+                    if (lowerName.includes('web')) {
+                      // 6-Week Calendar / Sprint Grid illustration
+                      return (
+                        <div className="relative h-44 flex items-center justify-center px-1">
+                          <div className="w-full rounded-2xl bg-white p-4 shadow-2xs space-y-3">
+                            <div className="flex items-center justify-between">
+                              <div className="h-2 w-20 rounded-full bg-[#4D6355]" />
+                              <span className="px-2.5 py-0.5 rounded-full bg-[#EEF3EF] text-[10px] font-semibold text-[#3B5243]">
+                                6 Weeks
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-7 gap-1.5">
+                              {Array.from({ length: 21 }).map((_, cellIdx) => (
+                                <div
+                                  key={cellIdx}
+                                  className={`h-4 rounded-[4px] ${
+                                    cellIdx === 9
+                                      ? 'bg-[#7AD644]'
+                                      : 'bg-[#F0F4F1] border border-[#E2EAE4]'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                            <div className="h-1.5 w-full rounded-full bg-[#E8EFEA] overflow-hidden">
+                              <div className="h-full w-2/5 rounded-full bg-[#183121]" />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
+                    if (lowerName.includes('mobile')) {
+                      // App / Profile Card with floating top-right pill
+                      return (
+                        <div className="relative h-44 flex items-center justify-center px-2 pt-2">
+                          <div className="w-full rounded-2xl bg-white p-4 shadow-2xs space-y-3">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-lg bg-[#183121] text-white flex items-center justify-center shrink-0">
+                                <Briefcase className="w-4 h-4" />
+                              </div>
+                              <div className="space-y-1.5 flex-1">
+                                <div className="h-2 w-28 rounded-full bg-[#3A5343]" />
+                                <div className="h-1.5 w-20 rounded-full bg-[#DCE6DF]" />
+                              </div>
+                            </div>
+                            <div className="space-y-2 pt-1">
+                              {track.sampleTitles.slice(0, 3).map((t) => (
+                                <div key={t} className="flex items-center gap-2">
+                                  <Check className="w-3 h-3 text-[#1E9E54] shrink-0" />
+                                  <div className="h-1.5 flex-1 rounded-full bg-[#E6EDE8]" />
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                          <div className="absolute top-1 right-1 px-3 py-1 rounded-full bg-white shadow-sm border border-black/[0.05] flex items-center gap-1.5 text-[11px] font-semibold text-[#163020]">
+                            <Briefcase className="w-3 h-3 text-[#163020]" />
+                            <span>App Ready</span>
+                          </div>
+                        </div>
+                      );
+                    }
+                    // UI/UX & Digital Skills card with 5-star badge
+                    return (
+                      <div className="relative h-44 flex flex-col justify-center items-center px-2 pt-2 gap-3">
+                        <div className="w-full rounded-2xl bg-white p-4 shadow-2xs space-y-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-lg bg-[#183121] text-white flex items-center justify-center shrink-0">
+                              <Sparkles className="w-4 h-4" />
+                            </div>
+                            <div className="space-y-1.5 flex-1">
+                              <div className="h-2 w-24 rounded-full bg-[#3A5343]" />
+                              <div className="h-1.5 w-16 rounded-full bg-[#DCE6DF]" />
+                            </div>
+                          </div>
+                          <div className="flex justify-center">
+                            <span className="px-3 py-1 rounded-full bg-[#EEF3EF] text-[10px] font-semibold text-[#3B5243]">
+                              {track.courses.length} Live Courses
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="w-8 h-2.5 rounded-sm bg-white/90" />
+                          <span className="w-8 h-2.5 rounded-sm bg-white/90" />
+                          <span className="w-8 h-2.5 rounded-sm bg-white/90" />
+                        </div>
+                        <div className="absolute top-1 right-2 px-2.5 py-1 rounded-full bg-white shadow-sm border border-black/[0.04] flex items-center gap-0.5 text-[#F59E0B] text-[10px]">
+                          ★★★★★
+                        </div>
+                      </div>
+                    );
+                  };
+
+                  return (
+                    <motion.div
+                      key={`${track.name}-${slot}`}
+                      layout
+                      transition={{ duration: 0.35, ease: LUSION_EASE }}
+                      onClick={() => {
+                        if (!isCenter) setActiveTrackIndex(tIdx);
+                      }}
+                      className={`relative rounded-[28px] transition-all duration-300 ${
+                        isCenter
+                          ? 'bg-white p-5 sm:p-7 shadow-[0_24px_60px_-15px_rgba(22,58,36,0.14)] scale-100 z-10'
+                          : 'hidden md:block bg-[#F7FAF7]/85 hover:bg-white p-5 shadow-2xs scale-[0.94] opacity-90 hover:opacity-100 cursor-pointer'
+                      }`}
+                    >
+                      {/* Top Illustration Box */}
+                      <div className="rounded-2xl bg-[#EEF3EF] p-3.5 sm:p-4 mb-6">
+                        {renderIllustration()}
+                      </div>
+
+                      {/* Centered Title, Description & Underlined CTA (Active Only) */}
+                      <div className="text-center space-y-2.5 px-1 pb-1">
+                        <h3 className={`font-bold font-heading tracking-tight ${isCenter ? 'text-xl sm:text-2xl text-[#163020]' : 'text-lg sm:text-xl text-[#4D6055]'}`}>
+                          {track.name}
+                        </h3>
+                        <p className={`text-xs sm:text-sm leading-relaxed line-clamp-2 ${isCenter ? 'text-[#5E7065]' : 'text-[#7A8C81]'}`}>
+                          Includes {track.sampleTitles.join(', ')}{track.courses.length > 3 ? ` & ${track.courses.length - 3} more` : ''}.
+                        </p>
+
+                        {isCenter && (
+                          <div className="pt-2">
+                            <Link
+                              to={`/courses?category=${encodeURIComponent(track.name)}`}
+                              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#163020] border-b-2 border-[#163A24] pb-0.5 hover:text-[#1E9E54] hover:border-[#1E9E54] transition-colors"
+                            >
+                              <span>Explore {track.courses.length} Courses</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </Link>
+                          </div>
+                        )}
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+
+              {/* Mobile Prev/Next + Bottom Pagination Dots + Pause/Play */}
+              <div className="flex items-center justify-center gap-3 pt-8">
+                {trackCategories.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTrackIndex(prevTrackIndex)}
+                    aria-label="Previous track"
+                    className="md:hidden w-8 h-8 rounded-full bg-white border border-black/[0.08] shadow-xs flex items-center justify-center text-[#163020]"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                )}
+
+                <div className="flex items-center gap-2">
+                  {trackCategories.map((t, idx) => {
+                    const isActive = idx === safeTrackIndex;
+                    return (
+                      <button
+                        key={t.name}
+                        type="button"
+                        onClick={() => setActiveTrackIndex(idx)}
+                        aria-label={`View ${t.name}`}
+                        className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                          isActive ? 'w-7 bg-[#163A24]' : 'w-2 bg-[#CBD5CD] hover:bg-[#9FB2A4]'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+
+                {trackCategories.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setIsTrackCarouselPaused(p => !p)}
+                      aria-label={isTrackCarouselPaused ? 'Play carousel' : 'Pause carousel'}
+                      title={isTrackCarouselPaused ? 'Play' : 'Pause'}
+                      className="w-8 h-8 rounded-full bg-white border border-black/[0.08] shadow-xs flex items-center justify-center text-[#163020] hover:bg-[#163A24] hover:text-white transition-colors cursor-pointer"
+                    >
+                      {isTrackCarouselPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTrackIndex(nextTrackIndex)}
+                      aria-label="Next track"
+                      className="md:hidden w-8 h-8 rounded-full bg-white border border-black/[0.08] shadow-xs flex items-center justify-center text-[#163020]"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Bottom All Tracks Magnetic Lusion CTA */}
-          <div className="pt-4 text-center">
+          <div className="pt-2 text-center">
             <LusionMagnetic strength={10}>
               <Link to="/courses" className="lusion-cta-btn">
                 <span className="cta-dot" />
@@ -788,7 +1021,6 @@ export async function createStudentEnrollment(req: Request, res: Response) {
           </div>
 
           <LusionCrosshairRow count={5} />
-
         </div>
       </section>
 
@@ -886,7 +1118,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       {/* 6. SECTION: 4-STAGE INTERNSHIP ROADMAP                       */}
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-      <section className="relative z-10 py-24 sm:py-32 px-4 sm:px-8 lg:px-12 bg-[#F8FAFC]/95 backdrop-blur-2xl border-y border-black/[0.08]">
+      <section className="relative z-10 py-24 sm:py-32 px-4 sm:px-8 lg:px-12 bg-[#F8FAFC] border-y border-black/[0.08]">
         <div className="max-w-7xl mx-auto space-y-12">
 
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-black/[0.08]">
@@ -1064,7 +1296,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
           {/* Right Interactive Developer Studio IDE */}
           <LusionRevealBlock variant="scale" className="lg:col-span-7">
             <div className="rounded-3xl border border-slate-800 bg-[#0F172A] text-white overflow-hidden shadow-2xl">
-              
+
               {/* Window Header */}
               <div className="flex items-center justify-between px-5 py-4 bg-slate-900/90 border-b border-slate-800">
                 <div className="flex items-center gap-2">
@@ -1087,11 +1319,10 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveCodeTab(tab.id)}
-                      className={`relative px-3 py-1 text-xs rounded-lg font-mono transition-colors cursor-pointer ${
-                        activeCodeTab === tab.id
+                      className={`relative px-3 py-1 text-xs rounded-lg font-mono transition-colors cursor-pointer ${activeCodeTab === tab.id
                           ? 'text-emerald-400 font-bold'
                           : 'text-slate-400 hover:text-white'
-                      }`}
+                        }`}
                     >
                       {activeCodeTab === tab.id && (
                         <motion.span
@@ -1144,13 +1375,12 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ duration: 0.25 }}
-                      className={`leading-tight ${
-                        log.startsWith('✓')
+                      className={`leading-tight ${log.startsWith('✓')
                           ? 'text-emerald-400 font-semibold'
                           : log.startsWith('STATUS')
-                          ? 'text-emerald-300 font-bold pt-1'
-                          : 'text-slate-300'
-                      }`}
+                            ? 'text-emerald-300 font-bold pt-1'
+                            : 'text-slate-300'
+                        }`}
                     >
                       {log}
                     </motion.p>
@@ -1167,7 +1397,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       {/* 8. SECTION: VERIFIABLE EXPERIENCE LETTER & CERTIFICATE       */}
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-      <section className="relative z-10 py-24 sm:py-32 px-4 sm:px-8 lg:px-12 bg-[#F8FAFC]/95 backdrop-blur-2xl border-y border-black/[0.08] overflow-hidden">
+      <section className="relative z-10 py-24 sm:py-32 px-4 sm:px-8 lg:px-12 bg-[#F8FAFC] border-y border-black/[0.08] overflow-hidden">
         <div className="max-w-7xl mx-auto space-y-16">
 
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-black/[0.08]">
@@ -1193,7 +1423,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
 
           {/* Interactive Credential Inspector */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            
+
             {/* Left Controls */}
             <div className="lg:col-span-5 space-y-4">
               <div className="space-y-2">
@@ -1243,11 +1473,10 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                       whileHover={{ x: 4, scale: 1.01 }}
                       whileTap={{ scale: 0.99 }}
                       onClick={() => setActiveDeliverableTab(tab.id)}
-                      className={`w-full p-4 rounded-2xl text-left border transition-all cursor-pointer ${
-                        active
+                      className={`w-full p-4 rounded-2xl text-left border transition-all cursor-pointer ${active
                           ? 'bg-white border-[#1E9E54] shadow-md ring-1 ring-[#1E9E54]/20'
                           : 'bg-white/60 border-black/[0.06] hover:bg-white hover:border-black/15'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-[#111111]">
@@ -1312,8 +1541,8 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                         <p className="font-mono text-[11px] text-slate-500">REF: VGM/INT/2026/SDE-0842</p>
                         <p className="font-bold text-slate-900">TO WHOMSOEVER IT MAY CONCERN</p>
                         <p>
-                          This is to certify that <strong>Mathan Kumar</strong> has successfully completed an intensive 
-                          <strong> Software Engineering &amp; AI Mobile App Development Internship</strong> with VGM Soft Tech from 
+                          This is to certify that <strong>Mathan Kumar</strong> has successfully completed an intensive
+                          <strong> Software Engineering &amp; AI Mobile App Development Internship</strong> with VGM Soft Tech from
                           <strong> 1st September 2026 to 30th November 2026</strong>.
                         </p>
                         <p>
@@ -1334,7 +1563,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                           className="w-16 h-16 rounded-xl border border-dashed border-emerald-500/40 bg-emerald-50/50 flex flex-col items-center justify-center text-center p-1"
                         >
                           <span className="text-[9px] font-mono font-bold text-[#1E9E54]">SEAL</span>
-                          <span className="text-[8px] text-slate-400">ISO 9001</span>
+                          <span className="text-[8px] text-slate-400">VGM TECH</span>
                         </motion.div>
                       </div>
                     </div>
@@ -1401,7 +1630,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       {/* 9. SECTION: 450+ HIRING PARTNERS MARQUEE                     */}
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-      <section className="relative z-10 py-20 bg-[#F8FAFC]/90 backdrop-blur-xl border-b border-black/[0.08]">
+      <section className="relative z-10 py-20 bg-[#F8FAFC] border-b border-black/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-10">
 
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -1545,7 +1774,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
       {/* 11. SECTION: COIMBATORE CAMPUS SPOTLIGHT                     */}
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       <section className="relative z-10 py-16 px-4 sm:px-8 lg:px-12 overflow-hidden">
-        <LusionRevealBlock variant="scale" className="max-w-7xl mx-auto rounded-[32px] border border-black/[0.08] bg-[#F8FAFC]/95 backdrop-blur-2xl p-8 sm:p-12 overflow-hidden shadow-xs">
+        <LusionRevealBlock variant="scale" className="max-w-7xl mx-auto rounded-[32px] border border-black/[0.08] bg-[#F8FAFC] p-8 sm:p-12 overflow-hidden shadow-xs">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
 
             <div className="lg:col-span-6 space-y-6">
@@ -1658,7 +1887,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
                 />
                 <LusionMaskLine delay={0.12}>
                   <p className="text-sm sm:text-base text-white/70 font-light leading-relaxed">
-                    Join our hands-on engineering pods in Saibaba Colony, Coimbatore. Work on live client codebases, ship verified PRs, and graduate with an ISO 9001:2015 accredited experience letter.
+                    Join our hands-on engineering pods in Saibaba Colony, Coimbatore. Work on live client codebases, ship verified PRs, and graduate with a verified experience letter.
                   </p>
                 </LusionMaskLine>
               </div>
@@ -1689,7 +1918,7 @@ export async function createStudentEnrollment(req: Request, res: Response) {
             <div className="mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs font-mono text-white/50">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#43C170]" />
-                <span>ISO 9001:2015 Verified Academy</span>
+                <span>VGM Soft Tech Verified Academy</span>
               </div>
               <div className="flex items-center gap-2">
                 <Building2 className="w-4 h-4 text-[#43C170]" />

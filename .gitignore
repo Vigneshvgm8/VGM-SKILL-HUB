@@ -47,3 +47,6 @@ coverage/
 supabase/.temp/
 test-*.png
 *.zip
+
+# Local JSON database files (contain PII / password hashes)
+data/*.json

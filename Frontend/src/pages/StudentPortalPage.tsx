@@ -138,16 +138,16 @@ export const StudentPortalPage: React.FC = () => {
   const activeEnrolment = enrolments[selectedEnrolmentIndex] || enrolments[0] || null;
   const activeCertificate = certificates[selectedCertIndex] || certificates[0] || null;
 
-  // Auto-verify on mount if param present
+  // Auto-verify on mount if param or saved session present
   useEffect(() => {
     const q = initialQuery || sessionStorage.getItem('vgm_student_enr') || '';
     if (q) {
       setEnrollmentInput(q);
-      verifyStudentByEnrollment(q);
+      verifyStudentByEnrollment(q, true);
     }
   }, [initialQuery]);
 
-  const verifyStudentByEnrollment = async (query: string) => {
+  const verifyStudentByEnrollment = async (query: string, isAutoRestore = false) => {
     const clean = query.trim().toUpperCase();
     if (!clean) return;
 
@@ -155,8 +155,29 @@ export const StudentPortalPage: React.FC = () => {
     setVerifyError(null);
 
     try {
-      // 1. Fetch live student and course data directly from live database API
-      const res = await fetch(getApiUrl(`/api/student/details/${encodeURIComponent(clean)}`));
+      // On explicit login submit, call POST /api/student/login to issue HttpOnly cookie;
+      // on refresh/mount restore, call GET /api/student/details/:id with existing cookie.
+      const res = isAutoRestore
+        ? await fetch(getApiUrl(`/api/student/details/${encodeURIComponent(clean)}`), {
+            credentials: 'include'
+          })
+        : await fetch(getApiUrl('/api/student/login'), {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ enrolmentId: clean })
+          });
+
+      if (isAutoRestore && (res.status === 401 || res.status === 403)) {
+        sessionStorage.removeItem('vgm_student_enr');
+        setIsLoaded(false);
+        setVerifyError('Your session has expired. Please enter your Enrollment Number to sign in again.');
+        return;
+      }
+
       const data = await res.json();
 
       if (res.ok && data.success) {
@@ -239,10 +260,19 @@ export const StudentPortalPage: React.FC = () => {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    verifyStudentByEnrollment(enrollmentInput);
+    verifyStudentByEnrollment(enrollmentInput, false);
   };
 
-  const handleResetSearch = () => {
+  const handleResetSearch = async () => {
+    try {
+      await fetch(getApiUrl('/api/student/logout'), {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+    } catch {
+      // ignore network error on logout
+    }
     setIsLoaded(false);
     setEnrolments([]);
     setCertificates([]);
@@ -278,12 +308,22 @@ export const StudentPortalPage: React.FC = () => {
     try {
       const res = await fetch(getApiUrl('/api/student/progress'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
         body: JSON.stringify({
           enrolmentId: activeEnrolment.id,
           completedWeeks: newCompleted
         })
       });
+      if (res.status === 401 || res.status === 403) {
+        sessionStorage.removeItem('vgm_student_enr');
+        setIsLoaded(false);
+        setVerifyError('Your session has expired. Please sign in again.');
+        return;
+      }
       const data = await res.json();
       if (data.success && data.enrolment) {
         setEnrolments(prev => prev.map((e, idx) => idx === selectedEnrolmentIndex ? { ...e, completedWeeks: newCompleted } : e));
@@ -304,7 +344,11 @@ export const StudentPortalPage: React.FC = () => {
     try {
       const res = await fetch(getApiUrl('/api/student/submit-project'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
         body: JSON.stringify({
           enrolmentId: activeEnrolment.id,
           githubUrl: githubUrl.trim(),
@@ -312,6 +356,12 @@ export const StudentPortalPage: React.FC = () => {
           notes: projectNotes.trim()
         })
       });
+      if (res.status === 401 || res.status === 403) {
+        sessionStorage.removeItem('vgm_student_enr');
+        setIsLoaded(false);
+        setVerifyError('Your session has expired. Please sign in again.');
+        return;
+      }
       const data = await res.json();
       if (data.success && data.enrolment) {
         setEnrolments(prev => prev.map((e, idx) => idx === selectedEnrolmentIndex ? { ...e, projectSubmission: data.enrolment.projectSubmission } : e));
@@ -1184,7 +1234,7 @@ export const StudentPortalPage: React.FC = () => {
                     <span className="text-[#555555] text-xs">Direct channel with batch peers &amp; mentors</span>
                   </div>
                   <a
-                    href="https://wa.me/919345615913?text=Hi%20Mentor,%20I%20am%20an%20active%20student%20at%20VGM%20Skill%20Hub"
+                    href="https://wa.me/919342615913?text=Hi%20Mentor,%20I%20am%20an%20active%20student%20at%20VGM%20Skill%20Hub"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="px-4 py-2 bg-[#1E9E54] hover:bg-[#14723B] text-white font-bold rounded-xl text-xs shrink-0 transition-all shadow-[0_0_15px_rgba(30,158,84,0.3)]"

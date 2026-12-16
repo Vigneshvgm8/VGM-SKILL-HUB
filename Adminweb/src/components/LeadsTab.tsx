@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Upload,
   Search,
@@ -20,7 +21,7 @@ import {
 } from 'lucide-react';
 
 interface LeadsTabProps {
-  token: string;
+  token: string | null;
   getApiUrl: (path: string) => string;
   currentUser: {
     userId: string;
@@ -41,7 +42,22 @@ export const LeadsTab: React.FC<LeadsTabProps> = ({ token, getApiUrl, currentUse
   const canEditLeads =
     isSuperAdmin || Boolean(currentUser.permissions.find(p => p.menuKey === 'leads')?.canEdit);
 
-  const [subTab, setSubTab] = useState<'new' | 'contacted' | 'converted'>('new');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [subTab, setSubTabState] = useState<'new' | 'contacted' | 'converted'>(() => {
+    const lt = searchParams.get('leadTab');
+    return lt === 'contacted' || lt === 'converted' || lt === 'new' ? lt : 'new';
+  });
+  const setSubTab = (nextTab: 'new' | 'contacted' | 'converted') => {
+    setSubTabState(nextTab);
+    setSearchParams(
+      prev => {
+        const next = new URLSearchParams(prev);
+        next.set('leadTab', nextTab);
+        return next;
+      },
+      { replace: true }
+    );
+  };
   const [leads, setLeads] = useState<any[]>([]);
   const [counts, setCounts] = useState({ new: 0, contacted: 0, converted: 0 });
   const [summary, setSummary] = useState({ totalContacted: 0, totalConverted: 0, conversionRate: 0 });
@@ -105,6 +121,11 @@ export const LeadsTab: React.FC<LeadsTabProps> = ({ token, getApiUrl, currentUse
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [uploadHistory, setUploadHistory] = useState<any[]>([]);
 
+  const getAuthHeaders = (extra: Record<string, string> = {}): Record<string, string> => ({
+    ...extra,
+    ...(token ? { Authorization: `Bearer ${token}` } : {})
+  });
+
   const fetchLeads = async () => {
     setLoading(true);
     setError(null);
@@ -121,8 +142,13 @@ export const LeadsTab: React.FC<LeadsTabProps> = ({ token, getApiUrl, currentUse
       if (dateTo) qs.set('dateTo', dateTo);
 
       const res = await fetch(getApiUrl(`/api/admin/leads?${qs.toString()}`), {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: getAuthHeaders(),
+        credentials: 'include'
       });
+      if (res.status === 401) {
+        window.dispatchEvent(new Event('vgm_admin_unauthorized'));
+        return;
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || 'Failed to load leads');
       setLeads(data.leads || []);
@@ -144,7 +170,8 @@ export const LeadsTab: React.FC<LeadsTabProps> = ({ token, getApiUrl, currentUse
   useEffect(() => {
     if (!isSuperAdmin) return;
     fetch(getApiUrl('/api/admin/staff'), {
-      headers: { Authorization: `Bearer ${token}` }
+      headers: getAuthHeaders(),
+      credentials: 'include'
     })
       .then(r => r.json())
       .then(d => {
@@ -165,10 +192,11 @@ export const LeadsTab: React.FC<LeadsTabProps> = ({ token, getApiUrl, currentUse
     try {
       const res = await fetch(getApiUrl('/api/admin/leads/settings'), {
         method: 'PUT',
-        headers: {
+        credentials: 'include',
+        headers: getAuthHeaders({
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
         body: JSON.stringify({ requireLeadAssignment: !requireLeadAssignment })
       });
       if (res.ok) {
@@ -187,10 +215,11 @@ export const LeadsTab: React.FC<LeadsTabProps> = ({ token, getApiUrl, currentUse
     try {
       const res = await fetch(getApiUrl(`/api/admin/leads/${contactTarget.id}/contact`), {
         method: 'POST',
-        headers: {
+        credentials: 'include',
+        headers: getAuthHeaders({
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
         body: JSON.stringify({
           note: contactNote.trim(),
           followUpDate: contactFollowUp || null,
@@ -223,10 +252,11 @@ export const LeadsTab: React.FC<LeadsTabProps> = ({ token, getApiUrl, currentUse
     try {
       const res = await fetch(getApiUrl(`/api/admin/leads/${notesTarget.id}/notes`), {
         method: 'POST',
-        headers: {
+        credentials: 'include',
+        headers: getAuthHeaders({
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
         body: JSON.stringify({
           note: newNoteText.trim(),
           followUpDate: newFollowUp || null,
@@ -262,6 +292,11 @@ export const LeadsTab: React.FC<LeadsTabProps> = ({ token, getApiUrl, currentUse
       if (uploadMode === 'google_form') {
         form.append('googleSheetUrl', googleSheetUrl.trim());
       } else if (selectedFile) {
+        if (selectedFile.size > 10 * 1024 * 1024) {
+          alert('File size must be under 10 MB.');
+          setParsingPreview(false);
+          return;
+        }
         form.append('file', selectedFile);
       } else {
         alert('Please choose a file first.');
@@ -271,7 +306,8 @@ export const LeadsTab: React.FC<LeadsTabProps> = ({ token, getApiUrl, currentUse
 
       const res = await fetch(getApiUrl('/api/admin/leads/preview'), {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
+        headers: getAuthHeaders({ 'X-Requested-With': 'XMLHttpRequest' }),
         body: form
       });
       const data = await res.json();
@@ -315,10 +351,11 @@ export const LeadsTab: React.FC<LeadsTabProps> = ({ token, getApiUrl, currentUse
 
       const res = await fetch(getApiUrl('/api/admin/leads/import'), {
         method: 'POST',
-        headers: {
+        credentials: 'include',
+        headers: getAuthHeaders({
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
         body: JSON.stringify({
           fileName: previewData.fileName,
           source: previewData.source,
@@ -366,7 +403,8 @@ export const LeadsTab: React.FC<LeadsTabProps> = ({ token, getApiUrl, currentUse
     setShowHistoryModal(true);
     try {
       const res = await fetch(getApiUrl('/api/admin/leads/uploads'), {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: getAuthHeaders(),
+        credentials: 'include'
       });
       const data = await res.json();
       if (res.ok) setUploadHistory(data.uploads || []);
@@ -1066,7 +1104,16 @@ export const LeadsTab: React.FC<LeadsTabProps> = ({ token, getApiUrl, currentUse
                   <input
                     type="file"
                     accept={uploadMode === 'pdf' ? '.pdf' : '.xlsx,.xls,.csv'}
-                    onChange={e => setSelectedFile(e.target.files?.[0] || null)}
+                    onChange={e => {
+                      const file = e.target.files?.[0] || null;
+                      if (file && file.size > 10 * 1024 * 1024) {
+                        alert('File size must be under 10 MB.');
+                        e.target.value = '';
+                        setSelectedFile(null);
+                        return;
+                      }
+                      setSelectedFile(file);
+                    }}
                     className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
                   />
                 </div>

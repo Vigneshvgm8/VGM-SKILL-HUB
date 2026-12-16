@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import type { Enrolment, Coupon } from '../../../API/db.js';
 import { UsersRolesTab } from '../components/UsersRolesTab.js';
 import { LeadsTab } from '../components/LeadsTab.js';
@@ -46,6 +46,35 @@ const API_BASE = (typeof window !== 'undefined' &&
     : 'https://vgm-skill-hub.onrender.com'
 );
 
+const FRONTEND_URL = (typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? 'http://localhost:3000'
+    : 'https://skillhub.vgmsofttech.com'
+);
+
+function getSafeExternalUrl(url?: string | null): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function isValidThumbnailUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return true;
+  if (trimmed.startsWith('/assets/')) return true;
+  if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 function getAdminApiUrl(path: string): string {
   const clean = path.startsWith('/') ? path : `/${path}`;
   return `${API_BASE}${clean}`;
@@ -74,13 +103,23 @@ interface AdminStats {
 }
 
 export const AdminDashboard: React.FC = () => {
-  const [token, setToken] = useState<string | null>(() => sessionStorage.getItem('vgm_admin_token') || localStorage.getItem('vgm_admin_token'));
+  const [token, setToken] = useState<string | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [checkingSession, setCheckingSession] = useState<boolean>(true);
   const [loginMode, setLoginMode] = useState<'super_admin' | 'staff'>('super_admin');
   const [emailInput, setEmailInput] = useState<string>('');
   const [passwordInput, setPasswordInput] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
+  const [syncingRbac, setSyncingRbac] = useState<boolean>(false);
+  const [dbStatus, setDbStatus] = useState<{
+    dbMode: 'supabase' | 'local_fallback';
+    rbacStorage: 'supabase' | 'local_fallback';
+  }>({
+    dbMode: 'local_fallback',
+    rbacStorage: 'local_fallback'
+  });
   const [currentUser, setCurrentUser] = useState<{
     userId: string;
     name: string;
@@ -130,7 +169,15 @@ export const AdminDashboard: React.FC = () => {
   });
   const setActiveTab = (tab: AdminTabKey) => {
     setActiveTabState(tab);
-    setSearchParams({ tab }, { replace: true });
+    setSearchParams(
+      prev => {
+        const next = new URLSearchParams(prev);
+        next.set('tab', tab);
+        if (tab !== 'leads') next.delete('leadTab');
+        return next;
+      },
+      { replace: true }
+    );
   };
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
 
@@ -264,13 +311,18 @@ export const AdminDashboard: React.FC = () => {
 
       const res = await fetch(getAdminApiUrl('/api/admin/login'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
         body: JSON.stringify(loginPayload)
       });
       const data = await safeJson(res);
 
       if (res.ok && data?.success) {
-        setToken(data.token);
+        setToken(data.token || null);
+        setIsAuthenticated(true);
         if (data.user) {
           setCurrentUser(data.user);
           if (data.user.role === 'staff') {
@@ -280,8 +332,6 @@ export const AdminDashboard: React.FC = () => {
             }
           }
         }
-        sessionStorage.setItem('vgm_admin_token', data.token);
-        localStorage.setItem('vgm_admin_token', data.token);
       } else {
         setLoginError(data?.error || `Authentication failed (${res.status}). Verify credentials.`);
       }
@@ -292,27 +342,89 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
-  const handleLogout = () => {
+  const getAuthHeaders = (extra: Record<string, string> = {}): Record<string, string> => ({
+    ...extra,
+    ...(token ? { Authorization: `Bearer ${token}` } : {})
+  });
+
+  const handleLogout = async () => {
+    try {
+      await fetch(getAdminApiUrl('/api/admin/logout'), {
+        method: 'POST',
+        credentials: 'include',
+        headers: getAuthHeaders({ 'X-Requested-With': 'XMLHttpRequest' })
+      });
+    } catch {
+      // Proceed with local state cleanup even if network fails
+    }
     setToken(null);
     setCurrentUser(null);
+    setIsAuthenticated(false);
     sessionStorage.removeItem('vgm_admin_token');
     localStorage.removeItem('vgm_admin_token');
   };
 
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch(getAdminApiUrl('/api/admin/me'), {
+          credentials: 'include'
+        });
+        if (!active) return;
+        if (res.ok) {
+          const data = await safeJson(res);
+          if (data?.dbMode || data?.rbacStorage) {
+            setDbStatus({
+              dbMode: data.dbMode === 'local_fallback' ? 'local_fallback' : 'supabase',
+              rbacStorage: data.rbacStorage === 'local_fallback' ? 'local_fallback' : 'supabase'
+            });
+          }
+          if (data?.user) {
+            setCurrentUser(data.user);
+            setIsAuthenticated(true);
+            if (data.user.role === 'staff') {
+              const firstAllowed = data.user.permissions?.find((p: any) => p.canView)?.menuKey;
+              if (firstAllowed && !searchParams.get('tab')) {
+                setActiveTab(firstAllowed);
+              }
+            }
+          }
+        } else {
+          sessionStorage.removeItem('vgm_admin_token');
+          localStorage.removeItem('vgm_admin_token');
+        }
+      } catch {
+        // Ignore network error on initial check; show login screen
+      } finally {
+        if (active) setCheckingSession(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const fetchDashboardData = async () => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setLoadingData(true);
 
     try {
-      const headers = { Authorization: `Bearer ${token}` };
+      const headers = getAuthHeaders();
 
       // 1. Verify session & load current user permissions
-      const meRes = await fetch(getAdminApiUrl('/api/admin/me'), { headers });
+      const meRes = await fetch(getAdminApiUrl('/api/admin/me'), { headers, credentials: 'include' });
       if (meRes.status === 401) {
-        handleLogout();
+        await handleLogout();
         return;
       }
       const meData = await safeJson(meRes);
+      if (meData?.dbMode || meData?.rbacStorage) {
+        setDbStatus({
+          dbMode: meData.dbMode === 'local_fallback' ? 'local_fallback' : 'supabase',
+          rbacStorage: meData.rbacStorage === 'local_fallback' ? 'local_fallback' : 'supabase'
+        });
+      }
       const userObj = meData?.user || currentUser;
       if (meData?.user) {
         setCurrentUser(meData.user);
@@ -324,9 +436,9 @@ export const AdminDashboard: React.FC = () => {
 
       // Fetch Stats (Super Admin only)
       if (userObj?.role === 'super_admin') {
-        const statsRes = await fetch(getAdminApiUrl('/api/admin/stats'), { headers });
+        const statsRes = await fetch(getAdminApiUrl('/api/admin/stats'), { headers, credentials: 'include' });
         if (statsRes.status === 401) {
-          handleLogout();
+          await handleLogout();
           return;
         }
         const statsData = await safeJson(statsRes);
@@ -346,14 +458,14 @@ export const AdminDashboard: React.FC = () => {
         if (filterStatus !== 'all') url.searchParams.set('status', filterStatus);
         if (filterBatch !== 'all') url.searchParams.set('batch', filterBatch);
 
-        const enrolRes = await fetch(url.toString(), { headers });
+        const enrolRes = await fetch(url.toString(), { headers, credentials: 'include' });
         const enrolData = await safeJson(enrolRes);
         setEnrolments(enrolData?.enrolments || []);
       }
 
       // Fetch Coupons (if permitted)
       if (allowView('coupons')) {
-        const couponRes = await fetch(getAdminApiUrl('/api/admin/coupons'), { headers });
+        const couponRes = await fetch(getAdminApiUrl('/api/admin/coupons'), { headers, credentials: 'include' });
         const couponData = await safeJson(couponRes);
         setCoupons(couponData?.coupons || []);
       }
@@ -365,7 +477,7 @@ export const AdminDashboard: React.FC = () => {
 
       // Fetch Plans & Tuition (if permitted)
       if (allowView('plans')) {
-        const plansRes = await fetch(getAdminApiUrl('/api/admin/plans'), { headers });
+        const plansRes = await fetch(getAdminApiUrl('/api/admin/plans'), { headers, credentials: 'include' });
         if (plansRes.ok) {
           const plansData = await safeJson(plansRes);
           if (plansData?.plans) setPlansList(plansData.plans);
@@ -374,20 +486,20 @@ export const AdminDashboard: React.FC = () => {
 
       // Fetch Certificates (if permitted)
       if (allowView('certificates')) {
-        const certRes = await fetch(getAdminApiUrl('/api/admin/certificates'), { headers });
+        const certRes = await fetch(getAdminApiUrl('/api/admin/certificates'), { headers, credentials: 'include' });
         const certData = await safeJson(certRes);
         setCertificates(certData?.certificates || []);
       }
 
       // Fetch Projects (if permitted)
       if (allowView('projects')) {
-        const projRes = await fetch(getAdminApiUrl('/api/admin/projects'), { headers });
+        const projRes = await fetch(getAdminApiUrl('/api/admin/projects'), { headers, credentials: 'include' });
         const projData = await safeJson(projRes);
         setProjects(projData?.projects || []);
       }
 
       // Fetch Enrolment Limit Setting
-      const settingsRes = await fetch(getAdminApiUrl('/api/admin/settings'), { headers });
+      const settingsRes = await fetch(getAdminApiUrl('/api/admin/settings'), { headers, credentials: 'include' });
       if (settingsRes.ok) {
         const settingsData = await safeJson(settingsRes);
         const lim = settingsData?.enrolmentLimit ?? 20;
@@ -402,10 +514,22 @@ export const AdminDashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    if (token) {
+    const onUnauthorized = () => {
+      setToken(null);
+      setCurrentUser(null);
+      setIsAuthenticated(false);
+      sessionStorage.removeItem('vgm_admin_token');
+      localStorage.removeItem('vgm_admin_token');
+    };
+    window.addEventListener('vgm_admin_unauthorized', onUnauthorized);
+    return () => window.removeEventListener('vgm_admin_unauthorized', onUnauthorized);
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated) {
       fetchDashboardData();
     }
-  }, [token, filterType, filterCourse, filterPlan, filterStatus, filterBatch, searchQuery]);
+  }, [isAuthenticated, filterType, filterCourse, filterPlan, filterStatus, filterBatch, searchQuery]);
 
   // Course Handlers
   const openNewCourseModal = () => {
@@ -492,23 +616,15 @@ export const AdminDashboard: React.FC = () => {
   const handleBannerImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      alert('Please select a valid image file (PNG, JPG, WebP, or SVG).');
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      alert('Please select a valid raster image file (PNG, JPG, or WebP). SVG files are not permitted.');
+      e.target.value = '';
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       alert('Image size must be under 5 MB.');
-      return;
-    }
-
-    if (file.type === 'image/svg+xml') {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setCourseFormData((prev) => ({ ...prev, thumbnail: reader.result as string }));
-        }
-      };
-      reader.readAsDataURL(file);
+      e.target.value = '';
       return;
     }
 
@@ -538,7 +654,11 @@ export const AdminDashboard: React.FC = () => {
 
   const handleSaveCourse = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) return;
+    if (!isAuthenticated) return;
+    if (!isValidThumbnailUrl(courseFormData.thumbnail)) {
+      alert('Invalid banner thumbnail URL. Use https://, http://, /assets/..., or a PNG/JPG/WebP image upload.');
+      return;
+    }
 
     const isTierEnabled = Boolean(courseFormData.tierPricingEnabled);
     const expFee = Math.max(1, Number(courseFormData.explorerFee) || 5999);
@@ -581,10 +701,11 @@ export const AdminDashboard: React.FC = () => {
 
       const res = await fetch(url, {
         method,
-        headers: {
+        credentials: 'include',
+        headers: getAuthHeaders({
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
         body: JSON.stringify(payload)
       });
       const data = await safeJson(res);
@@ -600,12 +721,13 @@ export const AdminDashboard: React.FC = () => {
   };
 
   const handleDeleteEnrolment = async (enrolmentId: string) => {
-    if (!token || !window.confirm(`Are you sure you want to permanently delete enrolment ${enrolmentId}? This action cannot be undone.`)) return;
+    if (!isAuthenticated || !window.confirm(`Are you sure you want to permanently delete enrolment ${enrolmentId}? This action cannot be undone.`)) return;
 
     try {
       const res = await fetch(getAdminApiUrl(`/api/admin/enrolments/${enrolmentId}`), {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include',
+        headers: getAuthHeaders({ 'X-Requested-With': 'XMLHttpRequest' })
       });
       if (res.ok) {
         fetchDashboardData();
@@ -618,7 +740,7 @@ export const AdminDashboard: React.FC = () => {
   };
 
   const handleSaveEnrolmentLimit = async () => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     const val = parseInt(enrolmentLimitInput, 10);
     if (isNaN(val) || val < 1) {
       alert('Please enter a valid limit (minimum 1).');
@@ -628,7 +750,11 @@ export const AdminDashboard: React.FC = () => {
     try {
       const res = await fetch(getAdminApiUrl('/api/admin/settings'), {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        credentials: 'include',
+        headers: getAuthHeaders({
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
         body: JSON.stringify({ enrolmentLimit: val })
       });
       if (res.ok) {
@@ -649,12 +775,13 @@ export const AdminDashboard: React.FC = () => {
   };
 
   const handleDeleteCourse = async (courseId: string) => {
-    if (!token || !window.confirm('Are you sure you want to delete this course from the database?')) return;
+    if (!isAuthenticated || !window.confirm('Are you sure you want to delete this course from the database?')) return;
 
     try {
       const res = await fetch(getAdminApiUrl(`/api/admin/courses/${courseId}`), {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include',
+        headers: getAuthHeaders({ 'X-Requested-With': 'XMLHttpRequest' })
       });
       if (res.ok) {
         setSelectedCourseIds((prev) => prev.filter((id) => id !== courseId));
@@ -682,7 +809,7 @@ export const AdminDashboard: React.FC = () => {
   };
 
   const handleBulkDeleteCourses = async () => {
-    if (!token || selectedCourseIds.length === 0) return;
+    if (!isAuthenticated || selectedCourseIds.length === 0) return;
     const count = selectedCourseIds.length;
     if (
       !window.confirm(
@@ -696,10 +823,11 @@ export const AdminDashboard: React.FC = () => {
     try {
       const res = await fetch(getAdminApiUrl('/api/admin/courses/bulk-delete'), {
         method: 'POST',
-        headers: {
+        credentials: 'include',
+        headers: getAuthHeaders({
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
+          'X-Requested-With': 'XMLHttpRequest',
+        }),
         body: JSON.stringify({ ids: selectedCourseIds }),
       });
       if (res.ok) {
@@ -747,35 +875,44 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
-  const handleExportCSV = () => {
-    if (!token) return;
-    window.location.href = getAdminApiUrl(`/api/admin/export-csv?auth=${token}`);
-    fetch(getAdminApiUrl('/api/admin/export-csv'), {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-      .then(res => res.blob())
-      .then(blob => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `vgm_skillhub_enrolments_${new Date().toISOString().slice(0, 10)}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+  const handleExportCSV = async () => {
+    if (!isAuthenticated) return;
+    try {
+      const res = await fetch(getAdminApiUrl('/api/admin/export-csv'), {
+        headers: getAuthHeaders(),
+        credentials: 'include'
       });
+      if (!res.ok) {
+        const err = await safeJson(res);
+        alert(err?.error || 'Failed to export CSV.');
+        return;
+      }
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `vgm_skillhub_enrolments_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      alert('Network error exporting CSV.');
+    }
   };
 
   const handleCreateCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) return;
+    if (!isAuthenticated) return;
 
     try {
       const res = await fetch(getAdminApiUrl('/api/admin/coupons'), {
         method: 'POST',
-        headers: {
+        credentials: 'include',
+        headers: getAuthHeaders({
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
         body: JSON.stringify({
           ...newCoupon,
           expiresAt: new Date(newCoupon.expiresAt).toISOString()
@@ -803,26 +940,48 @@ export const AdminDashboard: React.FC = () => {
   };
 
   const handleToggleCoupon = async (coupon: Coupon) => {
-    if (!token) return;
-    await fetch(getAdminApiUrl(`/api/admin/coupons/${coupon.id}`), {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`
-      },
-      body: JSON.stringify({ isActive: !coupon.isActive })
-    });
-    fetchDashboardData();
+    if (!isAuthenticated) return;
+    const action = coupon.isActive ? 'disable' : 'enable';
+    if (!window.confirm(`Are you sure you want to ${action} coupon ${coupon.code}?`)) return;
+    try {
+      const res = await fetch(getAdminApiUrl(`/api/admin/coupons/${coupon.id}`), {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: getAuthHeaders({
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
+        body: JSON.stringify({ isActive: !coupon.isActive })
+      });
+      if (res.ok) {
+        fetchDashboardData();
+      } else {
+        const err = await safeJson(res);
+        alert(err?.error || 'Failed to update coupon status.');
+      }
+    } catch {
+      alert('Network error updating coupon status.');
+    }
   };
 
   const handleDeleteCoupon = async (couponId: string) => {
-    if (!token) return;
-    if (!confirm('Are you sure you want to delete this coupon?')) return;
-    await fetch(getAdminApiUrl(`/api/admin/coupons/${couponId}`), {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    fetchDashboardData();
+    if (!isAuthenticated) return;
+    if (!window.confirm('Are you sure you want to delete this coupon?')) return;
+    try {
+      const res = await fetch(getAdminApiUrl(`/api/admin/coupons/${couponId}`), {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: getAuthHeaders({ 'X-Requested-With': 'XMLHttpRequest' })
+      });
+      if (res.ok) {
+        fetchDashboardData();
+      } else {
+        const err = await safeJson(res);
+        alert(err?.error || 'Failed to delete coupon.');
+      }
+    } catch {
+      alert('Network error deleting coupon.');
+    }
   };
 
   // Certificate Handlers
@@ -866,7 +1025,7 @@ export const AdminDashboard: React.FC = () => {
 
   const handleSaveCertificate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) return;
+    if (!isAuthenticated) return;
 
     const payload = {
       ...certFormData,
@@ -881,10 +1040,11 @@ export const AdminDashboard: React.FC = () => {
 
       const res = await fetch(url, {
         method,
-        headers: {
+        credentials: 'include',
+        headers: getAuthHeaders({
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
         body: JSON.stringify(payload)
       });
       const data = await safeJson(res);
@@ -900,19 +1060,24 @@ export const AdminDashboard: React.FC = () => {
   };
 
   const handleToggleCertStatus = async (cert: any) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     const nextStatus = cert.verificationStatus === 'verified' ? 'revoked' : 'verified';
+    if (!window.confirm(`Change certificate ${cert.id} status to ${nextStatus.toUpperCase()}?`)) return;
     try {
       const res = await fetch(getAdminApiUrl(`/api/admin/certificates/${cert.id}`), {
         method: 'PATCH',
-        headers: {
+        credentials: 'include',
+        headers: getAuthHeaders({
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
         body: JSON.stringify({ verificationStatus: nextStatus })
       });
       if (res.ok) {
         fetchDashboardData();
+      } else {
+        const err = await safeJson(res);
+        alert(err?.error || 'Failed to update certificate status');
       }
     } catch (err) {
       alert('Error updating certificate status');
@@ -920,11 +1085,12 @@ export const AdminDashboard: React.FC = () => {
   };
 
   const handleDeleteCert = async (certId: string) => {
-    if (!token || !window.confirm(`Delete certificate ${certId} permanently?`)) return;
+    if (!isAuthenticated || !window.confirm(`Delete certificate ${certId} permanently?`)) return;
     try {
       const res = await fetch(getAdminApiUrl(`/api/admin/certificates/${certId}`), {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include',
+        headers: getAuthHeaders({ 'X-Requested-With': 'XMLHttpRequest' })
       });
       if (res.ok) {
         fetchDashboardData();
@@ -948,15 +1114,16 @@ export const AdminDashboard: React.FC = () => {
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token || !selectedProject) return;
+    if (!isAuthenticated || !selectedProject) return;
 
     try {
       const res = await fetch(getAdminApiUrl(`/api/admin/projects/${selectedProject.enrolmentId}/review`), {
         method: 'POST',
-        headers: {
+        credentials: 'include',
+        headers: getAuthHeaders({
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
         body: JSON.stringify(reviewFormData)
       });
       const data = await safeJson(res);
@@ -993,14 +1160,16 @@ export const AdminDashboard: React.FC = () => {
   };
 
   const handleUpdateEnrolmentStatus = async (enrolmentId: string, newStatus: 'paid' | 'pending' | 'failed') => {
-    if (!token) return;
+    if (!isAuthenticated) return;
+    if (!window.confirm(`Update payment status for ${enrolmentId} to ${newStatus.toUpperCase()}?`)) return;
     try {
       const res = await fetch(getAdminApiUrl(`/api/admin/enrolments/${enrolmentId}/status`), {
         method: 'PATCH',
-        headers: {
+        credentials: 'include',
+        headers: getAuthHeaders({
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
         body: JSON.stringify({ status: newStatus })
       });
       if (res.ok) {
@@ -1035,7 +1204,7 @@ export const AdminDashboard: React.FC = () => {
 
   const handleSavePlan = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingPlanId || !token) return;
+    if (!editingPlanId || !isAuthenticated) return;
 
     try {
       const features = planFormData.featuresInput
@@ -1060,10 +1229,11 @@ export const AdminDashboard: React.FC = () => {
 
       const res = await fetch(getAdminApiUrl(`/api/admin/plans/${editingPlanId}`), {
         method: 'PUT',
-        headers: {
+        credentials: 'include',
+        headers: getAuthHeaders({
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
         body: JSON.stringify(payload)
       });
       const data = await safeJson(res);
@@ -1078,13 +1248,49 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
+  if (checkingSession) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] text-slate-600 text-xs font-mono">
+        Verifying admin session...
+      </div>
+    );
+  }
+
+  const handleSyncLocalRbacToSupabase = async () => {
+    if (!isAuthenticated || !isSuperAdmin || syncingRbac) return;
+    setSyncingRbac(true);
+    try {
+      const res = await fetch(getAdminApiUrl('/api/admin/rbac/sync-to-supabase'), {
+        method: 'POST',
+        credentials: 'include',
+        headers: getAuthHeaders({ 'X-Requested-With': 'XMLHttpRequest' })
+      });
+      const data = await safeJson(res);
+      if (!res.ok) {
+        alert(data?.error || 'Failed to sync local Staff & Leads to Supabase.');
+        return;
+      }
+      const c = data?.synced || data?.counts || data;
+      alert(
+        `Sync complete!\n` +
+        `Users: ${c?.users ?? 0}, Permissions: ${c?.permissions ?? 0}, ` +
+        `Uploads: ${c?.uploads ?? 0}, Leads: ${c?.leads ?? 0}, Notes: ${c?.notes ?? 0}`
+      );
+      fetchDashboardData();
+    } catch {
+      alert('Network error syncing local Staff & Leads to Supabase.');
+    } finally {
+      setSyncingRbac(false);
+    }
+  };
+
   // LOGIN SCREEN
-  if (!token) {
+  if (!isAuthenticated) {
     return (
       <div className="max-w-md mx-auto px-4 py-20 text-[#111111]">
         <div className="bg-white border border-black/10 rounded-3xl p-8 shadow-2xl space-y-6">
           <div className="text-center space-y-2">
-            <img src="/assets/logo.png" alt="VGM Skill Hub" className="h-10 w-auto mx-auto object-contain mb-2" />
+            <img src={`${import.meta.env.BASE_URL}assets/logo.png`} alt="VGM Skill Hub" className="h-10 w-auto mx-auto object-contain mb-2" />
             <div className="w-12 h-12 rounded-2xl bg-[#1E9E54]/15 text-[#1E9E54] flex items-center justify-center mx-auto border border-[#1E9E54]/30 shadow-[0_0_20px_rgba(30,158,84,0.3)]">
               <Lock className="w-5 h-5" />
             </div>
@@ -1467,10 +1673,26 @@ export const AdminDashboard: React.FC = () => {
           <div className="space-y-1.5 text-[11px] font-mono">
             <div className="flex items-center justify-between text-slate-600">
               <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    dbStatus.dbMode === 'local_fallback' || dbStatus.rbacStorage === 'local_fallback'
+                      ? 'bg-amber-500 animate-pulse'
+                      : 'bg-emerald-500 animate-pulse'
+                  }`}
+                ></span>
                 <span>Database</span>
               </span>
-              <span className="font-semibold text-emerald-700">Supabase Live</span>
+              <span
+                className={`font-semibold ${
+                  dbStatus.dbMode === 'local_fallback' || dbStatus.rbacStorage === 'local_fallback'
+                    ? 'text-amber-700'
+                    : 'text-emerald-700'
+                }`}
+              >
+                {dbStatus.dbMode === 'local_fallback' || dbStatus.rbacStorage === 'local_fallback'
+                  ? 'Local JSON (Migration Needed)'
+                  : 'Supabase Live'}
+              </span>
             </div>
             <div className="flex items-center justify-between text-slate-600">
               <span className="flex items-center gap-1.5">
@@ -1561,6 +1783,19 @@ export const AdminDashboard: React.FC = () => {
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
             </button>
+            )}
+
+            {!isForbiddenTab && isSuperAdmin && dbStatus.rbacStorage === 'supabase' && (activeTab === 'leads' || activeTab === 'users_roles') && (
+              <button
+                type="button"
+                onClick={handleSyncLocalRbacToSupabase}
+                disabled={syncingRbac}
+                className="px-3.5 py-2 bg-[#1E9E54] hover:bg-[#14723B] disabled:opacity-50 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+                title="Migrate any existing local data/rbac_leads.json staff users and leads into Supabase"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncingRbac ? 'animate-spin' : ''}`} />
+                <span>{syncingRbac ? 'Syncing...' : 'Sync Local Staff & Leads to DB'}</span>
+              </button>
             )}
 
             {!isForbiddenTab && activeTab === 'courses' && canPerform('courses', 'create') && (
@@ -1690,13 +1925,26 @@ export const AdminDashboard: React.FC = () => {
         </div>
       )}
 
+      {/* LOCAL JSON FALLBACK WARNING FOR LEADS / USERS & ROLES */}
+      {!isForbiddenTab && (activeTab === 'leads' || activeTab === 'users_roles') && dbStatus.rbacStorage === 'local_fallback' && (
+        <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 flex items-start gap-3 text-xs text-amber-900 shadow-xs">
+          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-bold">Leads &amp; Staff data is currently using Local JSON fallback (not Supabase).</p>
+            <p className="text-amber-800 leading-relaxed">
+              The Supabase tables for leads and staff RBAC were not found, so changes are saved only to the local server&apos;s <code className="font-mono bg-amber-100 px-1 rounded">data/rbac_leads.json</code> and will not sync across environments. Apply <code className="font-mono bg-amber-100 px-1 rounded">supabase/migrations/002_staff_rbac_and_leads.sql</code> in your Supabase SQL Editor to enable live Supabase persistence.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* TAB: LEADS MANAGEMENT */}
-      {!isForbiddenTab && activeTab === 'leads' && token && currentUser && (
+      {!isForbiddenTab && activeTab === 'leads' && isAuthenticated && currentUser && (
         <LeadsTab token={token} getApiUrl={getAdminApiUrl} currentUser={currentUser} />
       )}
 
       {/* TAB: USERS & ROLES (SUPER ADMIN ONLY) */}
-      {!isForbiddenTab && activeTab === 'users_roles' && token && isSuperAdmin && (
+      {!isForbiddenTab && activeTab === 'users_roles' && isAuthenticated && isSuperAdmin && (
         <UsersRolesTab token={token} getApiUrl={getAdminApiUrl} />
       )}
 
@@ -1721,6 +1969,7 @@ export const AdminDashboard: React.FC = () => {
                 </p>
               </div>
             </div>
+            {canPerform('enrolments', 'edit') && (
             <div className="flex items-center gap-2">
               <input
                 type="number"
@@ -1739,10 +1988,11 @@ export const AdminDashboard: React.FC = () => {
                 {savingLimit ? 'Saving…' : 'Save Limit'}
               </button>
             </div>
+            )}
           </div>
 
           {/* Search & Filter Bar */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
             {/* Search query */}
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -1886,21 +2136,33 @@ export const AdminDashboard: React.FC = () => {
                           )}
                         </td>
                         <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                          <select
-                            value={e.payment.status}
-                            onChange={(evt) => handleUpdateEnrolmentStatus(e.id, evt.target.value as any)}
-                            className={`text-[11px] font-semibold px-2.5 py-1 rounded-md border text-center cursor-pointer transition-colors ${
+                          {canPerform('enrolments', 'edit') ? (
+                            <select
+                              value={e.payment.status}
+                              onChange={(evt) => handleUpdateEnrolmentStatus(e.id, evt.target.value as any)}
+                              className={`text-[11px] font-semibold px-2.5 py-1 rounded-md border text-center cursor-pointer transition-colors ${
+                                e.payment.status === 'paid'
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : e.payment.status === 'pending'
+                                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                  : 'bg-red-50 text-red-800 border-red-200'
+                              }`}
+                            >
+                              <option value="paid">Paid</option>
+                              <option value="pending">Pending</option>
+                              <option value="failed">Failed</option>
+                            </select>
+                          ) : (
+                            <span className={`inline-block text-[11px] font-semibold px-2.5 py-1 rounded-md border uppercase ${
                               e.payment.status === 'paid'
                                 ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                 : e.payment.status === 'pending'
                                 ? 'bg-amber-50 text-amber-800 border-amber-200'
                                 : 'bg-red-50 text-red-800 border-red-200'
-                            }`}
-                          >
-                            <option value="paid">Paid</option>
-                            <option value="pending">Pending</option>
-                            <option value="failed">Failed</option>
-                          </select>
+                            }`}>
+                              {e.payment.status}
+                            </span>
+                          )}
                         </td>
                         <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
                           <button
@@ -1911,6 +2173,7 @@ export const AdminDashboard: React.FC = () => {
                           >
                             <Eye className="w-4 h-4" />
                           </button>
+                          {canPerform('enrolments', 'delete') && (
                           <button
                             type="button"
                             onClick={() => handleDeleteEnrolment(e.id)}
@@ -1919,6 +2182,7 @@ export const AdminDashboard: React.FC = () => {
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
+                          )}
                         </td>
                       </tr>
                     ))
@@ -1949,6 +2213,7 @@ export const AdminDashboard: React.FC = () => {
             </div>
           </div>
 
+          {canPerform('courses', 'delete') && (
           <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
             <label className="inline-flex items-center gap-2.5 cursor-pointer select-none text-xs font-semibold text-slate-700">
               <input
@@ -1996,6 +2261,7 @@ export const AdminDashboard: React.FC = () => {
               </button>
             </div>
           </div>
+          )}
 
           <div className="space-y-8">
             {Object.entries(
@@ -2168,14 +2434,15 @@ export const AdminDashboard: React.FC = () => {
                 Any changes made to tuition fees, duration, descriptions, or deliverables here immediately update across the entire frontend (<strong>/plans</strong>, <strong>/enrol</strong>, and live Razorpay checkout orders).
               </p>
             </div>
-            <Link
-              to="/plans"
+            <a
+              href={`${FRONTEND_URL}/plans`}
               target="_blank"
+              rel="noopener noreferrer"
               className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl flex items-center gap-2 shadow-2xs transition-colors shrink-0"
             >
               <span>View Live /plans</span>
               <ExternalLink className="w-3.5 h-3.5 text-[#1E9E54]" />
-            </Link>
+            </a>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
@@ -2260,6 +2527,7 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                   </div>
 
+                  {canPerform('plans', 'edit') && (
                   <div className="pt-5 mt-6 border-t border-slate-100">
                     <button
                       type="button"
@@ -2269,6 +2537,7 @@ export const AdminDashboard: React.FC = () => {
                       <span>Edit Plan &amp; Tuition</span>
                     </button>
                   </div>
+                  )}
                 </div>
               );
             })}
@@ -2293,7 +2562,14 @@ export const AdminDashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
-                {coupons.map((c) => (
+                {coupons.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                      No promotional coupons created yet. Click &ldquo;Create Coupon&rdquo; to add one.
+                    </td>
+                  </tr>
+                ) : (
+                coupons.map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50/80">
                     <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
                       {c.code}
@@ -2311,19 +2587,30 @@ export const AdminDashboard: React.FC = () => {
                       {c.timesUsed} / {c.usageLimit}
                     </td>
                     <td className="py-3.5 px-4 text-center">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleCoupon(c)}
-                        className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                      {canPerform('coupons', 'edit') ? (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleCoupon(c)}
+                          className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full cursor-pointer ${
+                            c.isActive
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              : 'bg-slate-100 text-slate-600 border border-slate-200'
+                          }`}
+                        >
+                          {c.isActive ? 'Active' : 'Disabled'}
+                        </button>
+                      ) : (
+                        <span className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
                           c.isActive
                             ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                             : 'bg-slate-100 text-slate-600 border border-slate-200'
-                        }`}
-                      >
-                        {c.isActive ? 'Active' : 'Disabled'}
-                      </button>
+                        }`}>
+                          {c.isActive ? 'Active' : 'Disabled'}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 text-right">
+                      {canPerform('coupons', 'delete') && (
                       <button
                         type="button"
                         onClick={() => handleDeleteCoupon(c.id)}
@@ -2332,9 +2619,11 @@ export const AdminDashboard: React.FC = () => {
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
+                      )}
                     </td>
                   </tr>
-                ))}
+                ))
+                )}
               </tbody>
             </table>
           </div>
@@ -2358,10 +2647,10 @@ export const AdminDashboard: React.FC = () => {
             <div className="flex items-center gap-2 text-xs text-slate-600 font-mono">
               <ShieldCheck className="w-4 h-4 text-[#1E9E54]" />
               <span>Public verification: </span>
-              <Link to="/verify-certificate" target="_blank" className="text-[#1E9E54] underline font-semibold flex items-center gap-1">
+              <a href={`${FRONTEND_URL}/verify-certificate`} target="_blank" rel="noopener noreferrer" className="text-[#1E9E54] underline font-semibold flex items-center gap-1">
                 <span>/verify-certificate</span>
                 <ExternalLink className="w-3 h-3" />
-              </Link>
+              </a>
             </div>
           </div>
 
@@ -2412,29 +2701,41 @@ export const AdminDashboard: React.FC = () => {
                         {cert.completionDate}
                       </td>
                       <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleCertStatus(cert)}
-                          className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full transition-colors cursor-pointer ${
+                        {canPerform('certificates', 'edit') ? (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCertStatus(cert)}
+                            className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full transition-colors cursor-pointer ${
+                              cert.verificationStatus === 'verified'
+                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
+                                : 'bg-red-50 text-red-800 border border-red-200 hover:bg-red-100'
+                            }`}
+                            title="Click to toggle Verified / Revoked status"
+                          >
+                            {cert.verificationStatus === 'verified' ? 'Verified' : 'Revoked'}
+                          </button>
+                        ) : (
+                          <span className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
                             cert.verificationStatus === 'verified'
-                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
-                              : 'bg-red-50 text-red-800 border border-red-200 hover:bg-red-100'
-                          }`}
-                          title="Click to toggle Verified / Revoked status"
-                        >
-                          {cert.verificationStatus === 'verified' ? 'Verified' : 'Revoked'}
-                        </button>
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              : 'bg-red-50 text-red-800 border border-red-200'
+                          }`}>
+                            {cert.verificationStatus === 'verified' ? 'Verified' : 'Revoked'}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
-                          <Link
-                            to={`/verify-certificate?id=${cert.id}`}
+                          <a
+                            href={`${FRONTEND_URL}/verify-certificate?id=${encodeURIComponent(cert.id)}`}
                             target="_blank"
+                            rel="noopener noreferrer"
                             className="p-1 text-slate-400 hover:text-[#1E9E54] transition-colors"
                             title="Verify on live public registry"
                           >
                             <ExternalLink className="w-4 h-4" />
-                          </Link>
+                          </a>
+                          {canPerform('certificates', 'edit') && (
                           <button
                             type="button"
                             onClick={() => openEditCertModal(cert)}
@@ -2443,6 +2744,8 @@ export const AdminDashboard: React.FC = () => {
                           >
                             <Eye className="w-4 h-4" />
                           </button>
+                          )}
+                          {canPerform('certificates', 'delete') && (
                           <button
                             type="button"
                             onClick={() => handleDeleteCert(cert.id)}
@@ -2451,6 +2754,7 @@ export const AdminDashboard: React.FC = () => {
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -2518,25 +2822,33 @@ export const AdminDashboard: React.FC = () => {
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <div className="space-y-1">
-                            <a
-                              href={sub.githubUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-xs text-blue-600 hover:underline flex items-center gap-1 font-mono font-medium"
-                            >
-                              <span>GitHub Repo</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                            {sub.liveUrl && (
+                            {getSafeExternalUrl(sub.githubUrl) ? (
                               <a
-                                href={sub.liveUrl}
+                                href={getSafeExternalUrl(sub.githubUrl)!}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-xs text-[#1E9E54] hover:underline flex items-center gap-1 font-mono font-medium"
+                                className="text-xs text-blue-600 hover:underline flex items-center gap-1 font-mono font-medium"
                               >
-                                <span>Live App Demo</span>
+                                <span>GitHub Repo</span>
                                 <ExternalLink className="w-3 h-3" />
                               </a>
+                            ) : (
+                              <span className="text-xs text-slate-400 font-mono">Invalid GitHub URL</span>
+                            )}
+                            {sub.liveUrl && (
+                              getSafeExternalUrl(sub.liveUrl) ? (
+                                <a
+                                  href={getSafeExternalUrl(sub.liveUrl)!}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs text-[#1E9E54] hover:underline flex items-center gap-1 font-mono font-medium"
+                                >
+                                  <span>Live App Demo</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              ) : (
+                                <span className="text-xs text-slate-400 font-mono">Invalid Demo URL</span>
+                              )
                             )}
                           </div>
                         </td>
@@ -2563,6 +2875,7 @@ export const AdminDashboard: React.FC = () => {
                           </span>
                         </td>
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          {canPerform('projects', 'edit') && (
                           <button
                             type="button"
                             onClick={() => handleOpenReviewModal(p)}
@@ -2570,6 +2883,7 @@ export const AdminDashboard: React.FC = () => {
                           >
                             Analyze &amp; Review
                           </button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -2811,7 +3125,7 @@ export const AdminDashboard: React.FC = () => {
                   {editingCourseId ? 'Edit Internship Course' : 'Create New Internship Track'}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Changes will be saved directly into data/db.json and updated immediately across the site.
+                  Changes will be saved to the live database and updated immediately across the site.
                 </p>
               </div>
               <button
@@ -3091,7 +3405,7 @@ export const AdminDashboard: React.FC = () => {
                     <div className="space-y-2">
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/png,image/jpeg,image/webp"
                         onChange={handleBannerImageUpload}
                         className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs file:mr-3 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:bg-emerald-50 file:text-[#1E7A46] file:font-semibold"
                       />
@@ -3436,26 +3750,34 @@ export const AdminDashboard: React.FC = () => {
                 Student Artifacts & Notes
               </span>
               <div className="flex flex-wrap items-center gap-4 pt-1">
-                <a
-                  href={selectedProject.submission.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white rounded-lg font-mono text-xs hover:bg-[#1E9E54] transition-colors"
-                >
-                  <span>Open GitHub Repo</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-
-                {selectedProject.submission.liveUrl && (
+                {getSafeExternalUrl(selectedProject.submission.githubUrl) ? (
                   <a
-                    href={selectedProject.submission.liveUrl}
+                    href={getSafeExternalUrl(selectedProject.submission.githubUrl)!}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1E9E54]/10 text-[#1E7A46] border border-[#1E9E54]/30 rounded-lg font-mono text-xs hover:bg-[#1E9E54] hover:text-white transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white rounded-lg font-mono text-xs hover:bg-[#1E9E54] transition-colors"
                   >
-                    <span>View Live Deployment</span>
+                    <span>Open GitHub Repo</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
+                ) : (
+                  <span className="text-xs text-slate-400 font-mono">Invalid GitHub URL</span>
+                )}
+
+                {selectedProject.submission.liveUrl && (
+                  getSafeExternalUrl(selectedProject.submission.liveUrl) ? (
+                    <a
+                      href={getSafeExternalUrl(selectedProject.submission.liveUrl)!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1E9E54]/10 text-[#1E7A46] border border-[#1E9E54]/30 rounded-lg font-mono text-xs hover:bg-[#1E9E54] hover:text-white transition-colors"
+                    >
+                      <span>View Live Deployment</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  ) : (
+                    <span className="text-xs text-slate-400 font-mono">Invalid Demo URL</span>
+                  )
                 )}
               </div>
 
@@ -3529,14 +3851,16 @@ export const AdminDashboard: React.FC = () => {
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => handleApproveAndIssueCert(selectedProject)}
-                  className="px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold rounded-lg text-xs transition-colors cursor-pointer flex items-center gap-1.5"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#1E9E54]" />
-                  <span>Approve &amp; Issue Certificate</span>
-                </button>
+                {canPerform('certificates', 'create') ? (
+                  <button
+                    type="button"
+                    onClick={() => handleApproveAndIssueCert(selectedProject)}
+                    className="px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold rounded-lg text-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#1E9E54]" />
+                    <span>Approve &amp; Issue Certificate</span>
+                  </button>
+                ) : <span />}
 
                 <div className="flex items-center gap-2">
                   <button

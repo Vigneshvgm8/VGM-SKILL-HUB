@@ -294,9 +294,20 @@ function mapActivityFromDb(r: any): ActivityLog {
 
 // Track whether Supabase tables from migration 002 exist
 let supabaseRbacTablesReady: boolean | null = null;
-async function hasSupabaseRbac(): Promise<boolean> {
-  if (!isSupabaseConfigured || !supabaseClient) return false;
-  if (supabaseRbacTablesReady !== null) return supabaseRbacTablesReady;
+let lastRbacCheckAt = 0;
+const RBAC_RETRY_INTERVAL_MS = 30_000;
+
+export async function hasSupabaseRbac(): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabaseClient) {
+    supabaseRbacTablesReady = false;
+    return false;
+  }
+  if (supabaseRbacTablesReady === true) return true;
+  const now = Date.now();
+  if (supabaseRbacTablesReady === false && now - lastRbacCheckAt < RBAC_RETRY_INTERVAL_MS) {
+    return false;
+  }
+  lastRbacCheckAt = now;
   try {
     const { error } = await supabaseClient.from('admin_users').select('id').limit(1);
     supabaseRbacTablesReady = !error;
@@ -308,6 +319,10 @@ async function hasSupabaseRbac(): Promise<boolean> {
     supabaseRbacTablesReady = false;
     return false;
   }
+}
+
+export function getRbacStorageMode(): 'supabase' | 'local_fallback' {
+  return supabaseRbacTablesReady === true ? 'supabase' : 'local_fallback';
 }
 
 export const RbacLeadsDB = {
@@ -1040,5 +1055,197 @@ export const RbacLeadsDB = {
       }
     }
     return convertedCount;
+  },
+
+  // ── Migrate Local JSON Store -> Supabase ──────────────────────────────────
+  async syncLocalStoreToSupabase(): Promise<{
+    ok: boolean;
+    error?: string;
+    summary?: {
+      usersMigrated: number;
+      usersSkipped: number;
+      permissionsMigrated: number;
+      uploadsMigrated: number;
+      leadsMigrated: number;
+      leadsSkipped: number;
+      notesMigrated: number;
+    };
+  }> {
+    // Force a fresh check if previously false
+    if (supabaseRbacTablesReady !== true) {
+      lastRbacCheckAt = 0;
+    }
+    if (!(await hasSupabaseRbac()) || !supabaseClient) {
+      return {
+        ok: false,
+        error: 'Supabase RBAC/Leads tables (migration 002) are not detected yet. Apply supabase/migrations/002_staff_rbac_and_leads.sql first.'
+      };
+    }
+
+    let usersMigrated = 0;
+    let usersSkipped = 0;
+    let permissionsMigrated = 0;
+    let uploadsMigrated = 0;
+    let leadsMigrated = 0;
+    let leadsSkipped = 0;
+    let notesMigrated = 0;
+
+    // 1. Migrate admin_users & staff_permissions
+    const { data: existingUsers, error: uListErr } = await supabaseClient
+      .from('admin_users')
+      .select('id, email');
+    if (uListErr) throw new Error(uListErr.message);
+
+    const existingUserIds = new Set((existingUsers || []).map((u: any) => u.id));
+    const existingEmails = new Set((existingUsers || []).map((u: any) => String(u.email).toLowerCase()));
+
+    for (const u of store.users) {
+      const cleanEmail = u.email.trim().toLowerCase();
+      if (existingUserIds.has(u.id) || existingEmails.has(cleanEmail)) {
+        usersSkipped++;
+        continue;
+      }
+      const { error: insUErr } = await supabaseClient.from('admin_users').insert({
+        id: u.id,
+        name: u.name,
+        email: cleanEmail,
+        mobile: u.mobile || '',
+        password_hash: u.passwordHash,
+        role: u.role,
+        is_active: u.isActive,
+        token_version: u.tokenVersion,
+        created_by: u.createdBy || 'super_admin',
+        created_at: u.createdAt,
+        updated_at: u.updatedAt
+      });
+      if (insUErr) throw new Error(insUErr.message);
+      existingUserIds.add(u.id);
+      existingEmails.add(cleanEmail);
+      usersMigrated++;
+
+      const userPerms = store.permissions.filter(p => p.userId === u.id);
+      if (userPerms.length > 0) {
+        const { error: insPErr } = await supabaseClient.from('staff_permissions').insert(
+          userPerms.map(p => ({
+            user_id: p.userId,
+            menu_key: p.menuKey,
+            can_view: p.canView,
+            can_create: p.canCreate,
+            can_edit: p.canEdit,
+            can_delete: p.canDelete
+          }))
+        );
+        if (insPErr) throw new Error(insPErr.message);
+        permissionsMigrated += userPerms.length;
+      }
+    }
+
+    // 2. Migrate lead_uploads
+    const { data: existingUploads, error: uplListErr } = await supabaseClient
+      .from('lead_uploads')
+      .select('id');
+    if (uplListErr) throw new Error(uplListErr.message);
+    const existingUploadIds = new Set((existingUploads || []).map((u: any) => u.id));
+
+    for (const upl of store.leadUploads) {
+      if (existingUploadIds.has(upl.id)) continue;
+      const { error: insUplErr } = await supabaseClient.from('lead_uploads').insert({
+        id: upl.id,
+        file_name: upl.fileName,
+        source: upl.source,
+        total: upl.total,
+        imported: upl.imported,
+        duplicates: upl.duplicates,
+        invalid: upl.invalid,
+        uploaded_by: upl.uploadedBy,
+        uploaded_by_name: upl.uploadedByName,
+        created_at: upl.createdAt
+      });
+      if (insUplErr) throw new Error(insUplErr.message);
+      existingUploadIds.add(upl.id);
+      uploadsMigrated++;
+    }
+
+    // 3. Migrate leads (skip duplicates by id or normalized_mobile)
+    const { data: existingLeads, error: lListErr } = await supabaseClient
+      .from('leads')
+      .select('id, normalized_mobile');
+    if (lListErr) throw new Error(lListErr.message);
+    const existingLeadIds = new Set((existingLeads || []).map((l: any) => l.id));
+    const existingMobiles = new Set((existingLeads || []).map((l: any) => l.normalized_mobile));
+
+    const leadsToInsert: any[] = [];
+    for (const l of store.leads) {
+      if (existingLeadIds.has(l.id) || existingMobiles.has(l.normalizedMobile)) {
+        leadsSkipped++;
+        continue;
+      }
+      existingLeadIds.add(l.id);
+      existingMobiles.add(l.normalizedMobile);
+      leadsToInsert.push({
+        id: l.id,
+        name: l.name,
+        mobile: l.mobile,
+        normalized_mobile: l.normalizedMobile,
+        email: l.email || '',
+        course_interest: l.courseInterest || '',
+        city: l.city || '',
+        source: l.source,
+        status: l.status,
+        assigned_to: l.assignedTo && existingUserIds.has(l.assignedTo) ? l.assignedTo : null,
+        contacted_by: l.contactedBy && existingUserIds.has(l.contactedBy) ? l.contactedBy : null,
+        contacted_by_name: l.contactedByName || '',
+        contacted_at: l.contactedAt || null,
+        converted_at: l.convertedAt || null,
+        student_id: null,
+        upload_id: l.uploadId && existingUploadIds.has(l.uploadId) ? l.uploadId : null,
+        uploaded_by: l.uploadedBy || 'Super Admin',
+        created_at: l.createdAt,
+        updated_at: l.updatedAt
+      });
+    }
+
+    for (let i = 0; i < leadsToInsert.length; i += 200) {
+      const chunk = leadsToInsert.slice(i, i + 200);
+      const { error: insLErr } = await supabaseClient.from('leads').insert(chunk);
+      if (insLErr) throw new Error(insLErr.message);
+      leadsMigrated += chunk.length;
+    }
+
+    // 4. Migrate lead_notes for leads present in Supabase
+    for (const n of store.leadNotes) {
+      if (!existingLeadIds.has(n.leadId)) continue;
+      const { data: existingNote } = await supabaseClient
+        .from('lead_notes')
+        .select('id')
+        .eq('lead_id', n.leadId)
+        .eq('created_at', n.createdAt)
+        .limit(1)
+        .maybeSingle();
+      if (existingNote) continue;
+      const { error: insNErr } = await supabaseClient.from('lead_notes').insert({
+        lead_id: n.leadId,
+        staff_id: n.staffId,
+        staff_name: n.staffName,
+        note: n.note,
+        follow_up_date: n.followUpDate || null,
+        outcome: n.outcome || '',
+        created_at: n.createdAt
+      });
+      if (!insNErr) notesMigrated++;
+    }
+
+    return {
+      ok: true,
+      summary: {
+        usersMigrated,
+        usersSkipped,
+        permissionsMigrated,
+        uploadsMigrated,
+        leadsMigrated,
+        leadsSkipped,
+        notesMigrated
+      }
+    };
   }
 };

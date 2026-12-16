@@ -1,21 +1,33 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import { DB } from './db.js';
+import { ENV } from './env.js';
 import { RazorpayService } from './razorpay.js';
 import { Mailer } from './mailer.js';
 import { SupabaseService } from './supabase.js';
+import { logSecurityEvent } from './securityLogger.js';
 import {
   authRateLimiter,
   publicRateLimiter,
   apiRateLimiter,
+  adminRateLimiter,
   recordAuthFailure,
   recordAuthSuccess
 } from './rateLimiter.js';
 import {
   validateBody,
+  validateQuery,
+  validateParams,
+  idParamSchema,
+  courseIdParamSchema,
+  slugParamSchema,
+  enrolmentIdParamSchema,
+  queryParamSchema,
+  filenameParamSchema,
+  enrolmentsQuerySchema,
+  certificatesQuerySchema,
   createOrderSchema,
   verifyPaymentSchema,
   validateCouponSchema,
-  adminLoginSchema,
   staffLoginSchema,
   studentLoginSchema,
   studentProgressSchema,
@@ -23,6 +35,10 @@ import {
   couponCreateSchema,
   couponUpdateSchema,
   courseCreateSchema,
+  courseUpdateSchema,
+  courseBulkDeleteSchema,
+  planUpdateSchema,
+  adminSettingsUpdateSchema,
   certificateCreateSchema,
   certificateUpdateSchema,
   projectReviewSchema,
@@ -32,8 +48,17 @@ import {
   requireAdmin,
   requireSuperAdmin,
   requireMenuPermission,
+  requireStudentOrAdmin,
+  verifyStudentOwnership,
   verifyAdminPassword,
-  generateAdminToken
+  generateAdminToken,
+  generateStudentToken,
+  setAuthCookie,
+  clearAuthCookie,
+  revokeToken,
+  extractTokenFromRequest,
+  ADMIN_COOKIE_NAME,
+  STUDENT_COOKIE_NAME
 } from './auth.js';
 import { RbacLeadsDB, verifyPasswordHash } from './rbacLeadsDb.js';
 import { rbacLeadsRouter } from './rbacLeadsRoutes.js';
@@ -69,22 +94,23 @@ apiRouter.get('/plans', publicRateLimiter, (_req, res) => {
   });
 });
 
-// 2. GET /api/health/db - Database connectivity diagnostic
+// 2. GET /api/health/db - Database connectivity diagnostic (sanitized)
 apiRouter.get('/health/db', publicRateLimiter, async (_req, res) => {
   const ping = await SupabaseService.ping();
   res.json({
     status: ping.connected ? 'connected' : 'local_fallback',
-    supabase: ping,
-    totalEnrolments: DB.getEnrolments().length,
-    totalCourses: DB.getCourses().length,
+    supabase: {
+      connected: ping.connected,
+      latencyMs: ping.latencyMs
+    },
     timestamp: new Date().toISOString()
   });
 });
 
 // 2b. GET /api/enrolment-status/:courseId — public endpoint for frontend to check if course is full
-apiRouter.get('/enrolment-status/:courseId', publicRateLimiter, (req, res) => {
-  const courseId = req.params.courseId?.trim();
-  if (!courseId) return res.status(400).json({ error: 'courseId required' });
+apiRouter.get('/enrolment-status/:courseId', publicRateLimiter, validateParams(courseIdParamSchema), async (req, res) => {
+  await DB.syncEnrolmentsFromSupabase();
+  const courseId = req.params.courseId.trim();
   const limit = DB.getEnrolmentLimit();
   const enrolled = DB.getEnrolmentCountByCourse(courseId);
   const isFull = enrolled >= limit;
@@ -133,7 +159,7 @@ apiRouter.post('/validate-coupon', publicRateLimiter, validateBody(validateCoupo
 });
 
 // 4. POST /api/create-order (API Rate Limited + Strict Input Validation)
-apiRouter.post('/create-order', apiRateLimiter, validateBody(createOrderSchema), async (req, res) => {
+apiRouter.post('/create-order', apiRateLimiter, validateBody(createOrderSchema), async (req, res, next: NextFunction) => {
   try {
     const {
       courseId,
@@ -201,6 +227,7 @@ apiRouter.post('/create-order', apiRateLimiter, validateBody(createOrderSchema),
     // ── Enrolment Limit Check ───────────────────────────────────────────────
     // Count active (non-failed) enrolments for this course and enforce the
     // admin-configurable limit (default 20).
+    await DB.syncEnrolmentsFromSupabase();
     const enrolmentLimit = DB.getEnrolmentLimit();
     const currentCount = DB.getEnrolmentCountByCourse(resolvedCourseId);
     if (currentCount >= enrolmentLimit) {
@@ -302,8 +329,16 @@ apiRouter.post('/create-order', apiRateLimiter, validateBody(createOrderSchema),
       );
     }
 
+    const studentToken = generateStudentToken({
+      enrollmentNumber: pendingEnrolment.enrollmentNumber || pendingEnrolment.id,
+      enrolmentIds: [pendingEnrolment.id],
+      email: pendingEnrolment.student.email
+    });
+    setAuthCookie(res, STUDENT_COOKIE_NAME, studentToken, ENV.STUDENT_TOKEN_EXPIRY_MS);
+
     return res.json({
       success: true,
+      token: studentToken,
       orderId: rzpOrderId,
       enrolmentId: pendingEnrolment.id,
       enrollmentNumber: pendingEnrolment.enrollmentNumber,
@@ -320,14 +355,13 @@ apiRouter.post('/create-order', apiRateLimiter, validateBody(createOrderSchema),
         contact: pendingEnrolment.student.mobile
       }
     });
-  } catch (err: any) {
-    console.error('Error creating order:', err);
-    res.status(500).json({ success: false, error: err?.message || 'Unable to initialize order. Please verify payment details.' });
+  } catch (err) {
+    next(err);
   }
 });
 
 // 5. POST /api/verify-payment (API Rate Limited + Strict Input Validation)
-apiRouter.post('/verify-payment', apiRateLimiter, validateBody(verifyPaymentSchema), async (req, res) => {
+apiRouter.post('/verify-payment', apiRateLimiter, validateBody(verifyPaymentSchema), async (req, res, next: NextFunction) => {
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature, enrolmentId } = req.body;
 
@@ -383,21 +417,20 @@ apiRouter.post('/verify-payment', apiRateLimiter, validateBody(verifyPaymentSche
       enrolmentId: enrolment.id,
       enrolment: updated
     });
-  } catch (err: any) {
-    console.error('Error verifying payment:', err);
-    res.status(500).json({ success: false, error: 'Payment verification failed due to internal error.' });
+  } catch (err) {
+    next(err);
   }
 });
 
 // 6. POST /api/razorpay-webhook
-apiRouter.post('/razorpay-webhook', async (req: any, res) => {
+apiRouter.post('/razorpay-webhook', publicRateLimiter, async (req: any, res, next: NextFunction) => {
   try {
     const signature = req.headers['x-razorpay-signature'] as string;
     const rawBody = req.rawBody || JSON.stringify(req.body);
 
     const isValid = RazorpayService.verifyWebhookSignature(rawBody, signature);
     if (!isValid) {
-      console.warn('Webhook signature check failed');
+      logSecurityEvent({ event: 'webhook_invalid_signature', req });
       return res.status(400).send('Invalid webhook signature');
     }
 
@@ -453,14 +486,18 @@ apiRouter.post('/razorpay-webhook', async (req: any, res) => {
 
     DB.recordWebhook(eventId, eventType);
     return res.json({ status: 'ok' });
-  } catch (err: any) {
-    console.error('Webhook error:', err);
-    res.status(500).json({ error: 'Webhook processing error' });
+  } catch (err) {
+    next(err);
   }
 });
 
-// 7. GET /api/enrolment/:id - Retrieve enrolment for receipt/status
-apiRouter.get('/enrolment/:id', publicRateLimiter, async (req, res) => {
+// 7. GET /api/enrolment/:id - Retrieve enrolment for receipt/status (Protected: Student Owner or Admin)
+apiRouter.get('/enrolment/:id', publicRateLimiter, requireStudentOrAdmin, validateParams(idParamSchema), async (req, res) => {
+  await DB.syncEnrolmentsFromSupabase();
+  if (!verifyStudentOwnership(req, req.params.id)) {
+    logSecurityEvent({ event: 'auth_403', req, details: { resource: 'enrolment', id: req.params.id } });
+    return res.status(403).json({ success: false, error: 'Forbidden. You do not have access to this enrolment.' });
+  }
   let enrolment = DB.getEnrolmentById(req.params.id);
   if (!enrolment && SupabaseService.isAvailable()) {
     try {
@@ -474,30 +511,34 @@ apiRouter.get('/enrolment/:id', publicRateLimiter, async (req, res) => {
 });
 
 // 8. POST /api/admin/login (Super Admin password OR Staff email + password)
-apiRouter.post('/admin/login', authRateLimiter, validateBody(staffLoginSchema), async (req, res) => {
+apiRouter.post('/admin/login', authRateLimiter, validateBody(staffLoginSchema), async (req, res, next: NextFunction) => {
   const { email, password } = req.body;
+  const accountKey = email ? email.trim().toLowerCase() : 'super_admin';
 
   // Staff or DB Super Admin login with email + password
   if (email) {
     try {
       const user = await RbacLeadsDB.getUserByEmail(email);
       if (!user) {
-        recordAuthFailure(req, 'admin');
+        recordAuthFailure(req, accountKey);
+        logSecurityEvent({ event: 'auth_login_failed', req, actorId: accountKey, details: { reason: 'user_not_found' } });
         return res.status(401).json({ success: false, error: 'Invalid email or password.' });
       }
       if (!user.isActive) {
-        recordAuthFailure(req, 'admin');
+        recordAuthFailure(req, accountKey);
+        logSecurityEvent({ event: 'auth_login_failed', req, actorId: user.id, details: { reason: 'inactive_account' } });
         return res.status(403).json({
           success: false,
           error: 'Your staff account has been deactivated. Contact Super Admin.'
         });
       }
       if (!verifyPasswordHash(password, user.passwordHash)) {
-        recordAuthFailure(req, 'admin');
+        recordAuthFailure(req, accountKey);
+        logSecurityEvent({ event: 'auth_login_failed', req, actorId: user.id, details: { reason: 'bad_password' } });
         return res.status(401).json({ success: false, error: 'Invalid email or password.' });
       }
 
-      recordAuthSuccess(req, 'admin');
+      recordAuthSuccess(req, accountKey);
       const permissions = user.role === 'super_admin' ? [] : await RbacLeadsDB.getPermissionsForUser(user.id);
       const token = generateAdminToken({
         userId: user.id,
@@ -505,6 +546,14 @@ apiRouter.post('/admin/login', authRateLimiter, validateBody(staffLoginSchema), 
         name: user.name,
         role: user.role,
         tokenVersion: user.tokenVersion
+      });
+      setAuthCookie(res, ADMIN_COOKIE_NAME, token, ENV.ADMIN_TOKEN_EXPIRY_MS);
+      logSecurityEvent({
+        event: 'auth_login_success',
+        req,
+        actorId: user.id,
+        actorName: user.name,
+        actorRole: user.role
       });
       return res.json({
         success: true,
@@ -517,15 +566,23 @@ apiRouter.post('/admin/login', authRateLimiter, validateBody(staffLoginSchema), 
           permissions
         }
       });
-    } catch (err: any) {
-      return res.status(500).json({ success: false, error: 'Authentication service error.' });
+    } catch (err) {
+      return next(err);
     }
   }
 
   // Legacy Super Admin password login
   if (verifyAdminPassword(password) || (typeof password === 'string' && verifyAdminPassword(password.trim()))) {
-    recordAuthSuccess(req, 'admin');
+    recordAuthSuccess(req, 'super_admin');
     const token = generateAdminToken();
+    setAuthCookie(res, ADMIN_COOKIE_NAME, token, ENV.ADMIN_TOKEN_EXPIRY_MS);
+    logSecurityEvent({
+      event: 'auth_login_success',
+      req,
+      actorId: 'super_admin',
+      actorName: 'Super Admin',
+      actorRole: 'super_admin'
+    });
     return res.json({
       success: true,
       token,
@@ -539,30 +596,45 @@ apiRouter.post('/admin/login', authRateLimiter, validateBody(staffLoginSchema), 
     });
   }
 
-  recordAuthFailure(req, 'admin');
+  recordAuthFailure(req, 'super_admin');
+  logSecurityEvent({ event: 'auth_login_failed', req, actorId: 'super_admin', details: { reason: 'bad_password' } });
   return res.status(401).json({ success: false, error: 'Incorrect administrator password.' });
 });
 
+// 8a. POST /api/admin/logout
+apiRouter.post('/admin/logout', adminRateLimiter, (req, res) => {
+  const token = extractTokenFromRequest(req, ADMIN_COOKIE_NAME);
+  revokeToken(token);
+  clearAuthCookie(res, ADMIN_COOKIE_NAME);
+  logSecurityEvent({ event: 'auth_logout', req, targetType: 'admin_session' });
+  res.json({ success: true });
+});
+
 // 8b. GET /api/admin/settings — returns enrolment limit
-apiRouter.get('/admin/settings', requireAdmin, (_req, res) => {
+apiRouter.get('/admin/settings', adminRateLimiter, requireAdmin, (_req, res) => {
   res.json({
     enrolmentLimit: DB.getEnrolmentLimit()
   });
 });
 
 // 8c. PUT /api/admin/settings — update enrolment limit (Super Admin only)
-apiRouter.put('/admin/settings', requireSuperAdmin, (req, res) => {
+apiRouter.put('/admin/settings', adminRateLimiter, requireSuperAdmin, validateBody(adminSettingsUpdateSchema), (req, res) => {
   const { enrolmentLimit } = req.body;
-  if (typeof enrolmentLimit !== 'number' || enrolmentLimit < 1 || enrolmentLimit > 10000) {
-    return res.status(400).json({ success: false, error: 'enrolmentLimit must be a number between 1 and 10000.' });
-  }
   DB.setEnrolmentLimit(enrolmentLimit);
-  console.log(`[ADMIN] Enrolment limit updated to ${enrolmentLimit}`);
+  logSecurityEvent({
+    event: 'admin_mutation',
+    req,
+    actorId: req.adminUser?.userId,
+    actorName: req.adminUser?.name,
+    actorRole: req.adminUser?.role,
+    targetType: 'settings',
+    details: { enrolmentLimit }
+  });
   res.json({ success: true, enrolmentLimit: DB.getEnrolmentLimit() });
 });
 
 // 9. GET /api/admin/stats (Super Admin only)
-apiRouter.get('/admin/stats', requireSuperAdmin, async (_req, res) => {
+apiRouter.get('/admin/stats', adminRateLimiter, requireSuperAdmin, async (_req, res) => {
   if (SupabaseService.isAvailable()) {
     try {
       const remote = await SupabaseService.getEnrolments();
@@ -617,7 +689,7 @@ apiRouter.get('/admin/stats', requireSuperAdmin, async (_req, res) => {
 });
 
 // 10. GET /api/admin/enrolments (with search and filters)
-apiRouter.get('/admin/enrolments', requireMenuPermission('enrolments', 'view'), async (req, res) => {
+apiRouter.get('/admin/enrolments', adminRateLimiter, requireMenuPermission('enrolments', 'view'), validateQuery(enrolmentsQuerySchema), async (req, res) => {
   if (SupabaseService.isAvailable()) {
     try {
       const remote = await SupabaseService.getEnrolments();
@@ -664,7 +736,7 @@ apiRouter.get('/admin/enrolments', requireMenuPermission('enrolments', 'view'), 
 });
 
 // 11. GET /api/admin/enrolments/export-csv
-apiRouter.get('/admin/export-csv', requireMenuPermission('enrolments', 'view'), (_req, res) => {
+apiRouter.get('/admin/export-csv', adminRateLimiter, requireMenuPermission('enrolments', 'view'), (_req, res) => {
   const enrolments = DB.getEnrolments();
 
   const headers = [
@@ -729,7 +801,7 @@ apiRouter.get('/admin/export-csv', requireMenuPermission('enrolments', 'view'), 
 });
 
 // 12. Coupon Management Routes
-apiRouter.get('/admin/coupons', requireMenuPermission('coupons', 'view'), async (_req, res) => {
+apiRouter.get('/admin/coupons', adminRateLimiter, requireMenuPermission('coupons', 'view'), async (_req, res) => {
   if (SupabaseService.isAvailable()) {
     try {
       const remote = await SupabaseService.getCoupons();
@@ -741,7 +813,7 @@ apiRouter.get('/admin/coupons', requireMenuPermission('coupons', 'view'), async 
   res.json({ coupons: DB.getCoupons() });
 });
 
-apiRouter.post('/admin/coupons', requireMenuPermission('coupons', 'create'), validateBody(couponCreateSchema), async (req, res) => {
+apiRouter.post('/admin/coupons', adminRateLimiter, requireMenuPermission('coupons', 'create'), validateBody(couponCreateSchema), async (req, res) => {
   const { code, discountType, discountValue, expiresAt, usageLimit, description } = req.body;
 
   const existing = DB.getCouponByCode(code);
@@ -759,22 +831,53 @@ apiRouter.post('/admin/coupons', requireMenuPermission('coupons', 'create'), val
     description: description || ''
   });
 
+  logSecurityEvent({
+    event: 'admin_mutation',
+    req,
+    actorId: req.adminUser?.userId,
+    actorName: req.adminUser?.name,
+    actorRole: req.adminUser?.role,
+    targetType: 'coupon',
+    targetId: newCoupon.id,
+    details: { action: 'create', code: newCoupon.code }
+  });
+
   res.json({ success: true, coupon: newCoupon });
 });
 
-apiRouter.patch('/admin/coupons/:id', requireMenuPermission('coupons', 'edit'), validateBody(couponUpdateSchema), async (req, res) => {
+apiRouter.patch('/admin/coupons/:id', adminRateLimiter, requireMenuPermission('coupons', 'edit'), validateParams(idParamSchema), validateBody(couponUpdateSchema), async (req, res) => {
   const updated = await DB.updateCoupon(req.params.id, req.body);
   if (!updated) {
     return res.status(404).json({ error: 'Coupon not found' });
   }
+  logSecurityEvent({
+    event: 'admin_mutation',
+    req,
+    actorId: req.adminUser?.userId,
+    actorName: req.adminUser?.name,
+    actorRole: req.adminUser?.role,
+    targetType: 'coupon',
+    targetId: req.params.id,
+    details: { action: 'update' }
+  });
   res.json({ success: true, coupon: updated });
 });
 
-apiRouter.delete('/admin/coupons/:id', requireMenuPermission('coupons', 'delete'), async (req, res) => {
+apiRouter.delete('/admin/coupons/:id', adminRateLimiter, requireMenuPermission('coupons', 'delete'), validateParams(idParamSchema), async (req, res) => {
   const success = await DB.deleteCoupon(req.params.id);
   if (!success) {
     return res.status(404).json({ error: 'Coupon not found' });
   }
+  logSecurityEvent({
+    event: 'admin_mutation',
+    req,
+    actorId: req.adminUser?.userId,
+    actorName: req.adminUser?.name,
+    actorRole: req.adminUser?.role,
+    targetType: 'coupon',
+    targetId: req.params.id,
+    details: { action: 'delete' }
+  });
   res.json({ success: true });
 });
 
@@ -791,7 +894,7 @@ apiRouter.get('/courses', publicRateLimiter, async (_req, res) => {
   res.json({ courses: DB.getCourses() });
 });
 
-apiRouter.get('/courses/:slug', publicRateLimiter, (req, res) => {
+apiRouter.get('/courses/:slug', publicRateLimiter, validateParams(slugParamSchema), (req, res) => {
   const course = DB.getCourseBySlug(req.params.slug);
   if (!course) {
     return res.status(404).json({ error: 'Course not found' });
@@ -799,95 +902,147 @@ apiRouter.get('/courses/:slug', publicRateLimiter, (req, res) => {
   res.json({ course });
 });
 
-apiRouter.post('/admin/courses', requireMenuPermission('courses', 'create'), validateBody(courseCreateSchema), (req, res) => {
+apiRouter.post('/admin/courses', adminRateLimiter, requireMenuPermission('courses', 'create'), validateBody(courseCreateSchema), (req, res, next: NextFunction) => {
   try {
     const course = DB.createCourse(req.body);
+    logSecurityEvent({
+      event: 'admin_mutation',
+      req,
+      actorId: req.adminUser?.userId,
+      actorName: req.adminUser?.name,
+      actorRole: req.adminUser?.role,
+      targetType: 'course',
+      targetId: course.id,
+      details: { action: 'create', slug: course.slug }
+    });
     res.json({ success: true, course });
-  } catch (err: any) {
-    res.status(500).json({ error: 'Error creating course' });
+  } catch (err) {
+    next(err);
   }
 });
 
-apiRouter.put('/admin/courses/:id', requireMenuPermission('courses', 'edit'), (req, res) => {
+apiRouter.put('/admin/courses/:id', adminRateLimiter, requireMenuPermission('courses', 'edit'), validateParams(idParamSchema), validateBody(courseUpdateSchema), (req, res, next: NextFunction) => {
   try {
     const updated = DB.updateCourse(req.params.id, req.body);
     if (!updated) {
       return res.status(404).json({ error: 'Course not found' });
     }
+    logSecurityEvent({
+      event: 'admin_mutation',
+      req,
+      actorId: req.adminUser?.userId,
+      actorName: req.adminUser?.name,
+      actorRole: req.adminUser?.role,
+      targetType: 'course',
+      targetId: req.params.id,
+      details: { action: 'update' }
+    });
     res.json({ success: true, course: updated });
-  } catch (err: any) {
-    res.status(500).json({ error: 'Error updating course' });
+  } catch (err) {
+    next(err);
   }
 });
 
-apiRouter.delete('/admin/courses/:id', requireMenuPermission('courses', 'delete'), async (req, res) => {
+apiRouter.delete('/admin/courses/:id', adminRateLimiter, requireMenuPermission('courses', 'delete'), validateParams(idParamSchema), async (req, res, next: NextFunction) => {
   try {
     const success = await DB.deleteCourse(req.params.id);
     if (!success) {
       return res.status(404).json({ error: 'Course not found' });
     }
+    logSecurityEvent({
+      event: 'admin_mutation',
+      req,
+      actorId: req.adminUser?.userId,
+      actorName: req.adminUser?.name,
+      actorRole: req.adminUser?.role,
+      targetType: 'course',
+      targetId: req.params.id,
+      details: { action: 'delete' }
+    });
     res.json({ success: true });
-  } catch (err: any) {
-    res.status(500).json({ error: 'Error deleting course' });
+  } catch (err) {
+    next(err);
   }
 });
 
-apiRouter.post('/admin/courses/bulk-delete', requireMenuPermission('courses', 'delete'), async (req, res) => {
+apiRouter.post('/admin/courses/bulk-delete', adminRateLimiter, requireMenuPermission('courses', 'delete'), validateBody(courseBulkDeleteSchema), async (req, res, next: NextFunction) => {
   try {
-    const ids = Array.isArray(req.body?.ids)
-      ? req.body.ids.filter((id: unknown): id is string => typeof id === 'string' && id.trim().length > 0)
-      : [];
-
-    if (ids.length === 0) {
-      return res.status(400).json({ error: 'No course IDs provided' });
-    }
-
+    const { ids } = req.body;
     const deletedCount = await DB.deleteCoursesBulk(ids);
     if (deletedCount === 0) {
       return res.status(404).json({ error: 'No matching courses found' });
     }
-
+    logSecurityEvent({
+      event: 'admin_mutation',
+      req,
+      actorId: req.adminUser?.userId,
+      actorName: req.adminUser?.name,
+      actorRole: req.adminUser?.role,
+      targetType: 'course',
+      details: { action: 'bulk_delete', count: deletedCount }
+    });
     res.json({ success: true, deletedCount });
-  } catch (err: any) {
-    res.status(500).json({ error: 'Error deleting courses in bulk' });
+  } catch (err) {
+    next(err);
   }
 });
 
 // 13.5. Dynamic Plan & Tuition Management Routes
-apiRouter.get('/admin/plans', requireMenuPermission('plans', 'view'), (_req, res) => {
+apiRouter.get('/admin/plans', adminRateLimiter, requireMenuPermission('plans', 'view'), (_req, res) => {
   res.json({
     success: true,
     plans: DB.getPlans()
   });
 });
 
-apiRouter.put('/admin/plans/:id', requireMenuPermission('plans', 'edit'), (req, res) => {
+apiRouter.put('/admin/plans/:id', adminRateLimiter, requireMenuPermission('plans', 'edit'), validateParams(idParamSchema), validateBody(planUpdateSchema), (req, res, next: NextFunction) => {
   try {
     const updated = DB.updatePlan(req.params.id, req.body);
     if (!updated) {
       return res.status(404).json({ success: false, error: 'Plan not found.' });
     }
+    logSecurityEvent({
+      event: 'admin_mutation',
+      req,
+      actorId: req.adminUser?.userId,
+      actorName: req.adminUser?.name,
+      actorRole: req.adminUser?.role,
+      targetType: 'plan',
+      targetId: req.params.id,
+      details: { action: 'update' }
+    });
     res.json({ success: true, plan: updated });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err?.message || 'Error updating plan' });
+  } catch (err) {
+    next(err);
   }
 });
 
 // 14. Student Portal Routes (Auth Rate Limited with Exponential Backoff)
-apiRouter.post('/student/login', authRateLimiter, validateBody(studentLoginSchema), (req, res) => {
+apiRouter.post('/student/login', authRateLimiter, validateBody(studentLoginSchema), async (req, res) => {
+  await DB.syncEnrolmentsFromSupabase();
   const { enrolmentId, credential } = req.body;
 
   const portalData = DB.getStudentPortalData(enrolmentId, credential || undefined);
   if (!portalData) {
     recordAuthFailure(req, enrolmentId);
+    logSecurityEvent({ event: 'auth_login_failed', req, actorId: enrolmentId, targetType: 'student' });
     return res.status(401).json({ error: 'No matching student record found. Please verify your Enrollment Number or registered credentials.' });
   }
 
   recordAuthSuccess(req, enrolmentId);
   const primaryEnrolment = portalData.enrolments[0];
   const course = DB.getCourseBySlug(primaryEnrolment?.courseId || 'ai-mobile-app');
+  const studentToken = generateStudentToken({
+    enrollmentNumber: portalData.enrollmentNumber,
+    enrolmentIds: portalData.enrolments.map(e => e.id),
+    email: portalData.student.email
+  });
+  setAuthCookie(res, STUDENT_COOKIE_NAME, studentToken, ENV.STUDENT_TOKEN_EXPIRY_MS);
+  logSecurityEvent({ event: 'auth_login_success', req, actorId: portalData.enrollmentNumber, actorRole: 'student' });
+
   res.json({
     success: true,
+    token: studentToken,
     enrolment: primaryEnrolment,
     enrolments: portalData.enrolments,
     enrollmentNumber: portalData.enrollmentNumber,
@@ -898,7 +1053,20 @@ apiRouter.post('/student/login', authRateLimiter, validateBody(studentLoginSchem
   });
 });
 
-apiRouter.get('/student/details/:id', apiRateLimiter, (req, res) => {
+apiRouter.post('/student/logout', publicRateLimiter, (req, res) => {
+  const token = extractTokenFromRequest(req, STUDENT_COOKIE_NAME);
+  revokeToken(token);
+  clearAuthCookie(res, STUDENT_COOKIE_NAME);
+  logSecurityEvent({ event: 'auth_logout', req, targetType: 'student_session' });
+  res.json({ success: true });
+});
+
+apiRouter.get('/student/details/:id', apiRateLimiter, requireStudentOrAdmin, validateParams(idParamSchema), async (req, res) => {
+  await DB.syncEnrolmentsFromSupabase();
+  if (!verifyStudentOwnership(req, req.params.id)) {
+    logSecurityEvent({ event: 'auth_403', req, details: { resource: 'student_details', id: req.params.id } });
+    return res.status(403).json({ success: false, error: 'Forbidden. You do not have access to this student record.' });
+  }
   const portalData = DB.getStudentPortalData(req.params.id);
   if (!portalData) {
     const single = DB.getEnrolmentById(req.params.id);
@@ -933,7 +1101,12 @@ apiRouter.get('/student/details/:id', apiRateLimiter, (req, res) => {
   });
 });
 
-apiRouter.get('/student/portal/:query', publicRateLimiter, (req, res) => {
+apiRouter.get('/student/portal/:query', publicRateLimiter, requireStudentOrAdmin, validateParams(queryParamSchema), async (req, res) => {
+  await DB.syncEnrolmentsFromSupabase();
+  if (!verifyStudentOwnership(req, req.params.query)) {
+    logSecurityEvent({ event: 'auth_403', req, details: { resource: 'student_portal', query: req.params.query } });
+    return res.status(403).json({ success: false, error: 'Forbidden. You do not have access to this student portal.' });
+  }
   const portalData = DB.getStudentPortalData(req.params.query);
   if (!portalData) {
     return res.status(404).json({ success: false, error: 'No student record found for this Enrollment Number.' });
@@ -952,8 +1125,13 @@ apiRouter.get('/student/portal/:query', publicRateLimiter, (req, res) => {
   });
 });
 
-apiRouter.post('/student/progress', apiRateLimiter, validateBody(studentProgressSchema), (req, res) => {
+apiRouter.post('/student/progress', apiRateLimiter, requireStudentOrAdmin, validateBody(studentProgressSchema), async (req, res) => {
+  await DB.syncEnrolmentsFromSupabase();
   const { enrolmentId, completedWeeks } = req.body;
+  if (!verifyStudentOwnership(req, enrolmentId)) {
+    logSecurityEvent({ event: 'auth_403', req, details: { resource: 'student_progress', enrolmentId } });
+    return res.status(403).json({ success: false, error: 'Forbidden. You cannot modify another student\'s progress.' });
+  }
 
   const updated = DB.updateStudentProgress(enrolmentId, completedWeeks);
   if (!updated) {
@@ -962,8 +1140,13 @@ apiRouter.post('/student/progress', apiRateLimiter, validateBody(studentProgress
   res.json({ success: true, enrolment: updated });
 });
 
-apiRouter.post('/student/submit-project', apiRateLimiter, validateBody(projectSubmitSchema), (req, res) => {
+apiRouter.post('/student/submit-project', apiRateLimiter, requireStudentOrAdmin, validateBody(projectSubmitSchema), async (req, res) => {
+  await DB.syncEnrolmentsFromSupabase();
   const { enrolmentId, githubUrl, liveUrl, notes } = req.body;
+  if (!verifyStudentOwnership(req, enrolmentId)) {
+    logSecurityEvent({ event: 'auth_403', req, details: { resource: 'student_project', enrolmentId } });
+    return res.status(403).json({ success: false, error: 'Forbidden. You cannot submit a project for another student.' });
+  }
 
   const updated = DB.submitStudentProject(enrolmentId, { githubUrl, liveUrl, notes });
   if (!updated) {
@@ -973,11 +1156,11 @@ apiRouter.post('/student/submit-project', apiRateLimiter, validateBody(projectSu
 });
 
 // 15. Secure File Upload & Retrieval Endpoints
-apiRouter.post('/upload', apiRateLimiter, handleSecureUpload);
-apiRouter.get('/files/:filename', publicRateLimiter, handleSecureFileServe);
+apiRouter.post('/upload', apiRateLimiter, requireStudentOrAdmin, handleSecureUpload);
+apiRouter.get('/files/:filename', publicRateLimiter, validateParams(filenameParamSchema), handleSecureFileServe);
 
 // 16. Enrolment Status Update Route (Admin)
-apiRouter.patch('/admin/enrolments/:id/status', requireMenuPermission('enrolments', 'edit'), validateBody(enrolmentStatusSchema), async (req, res) => {
+apiRouter.patch('/admin/enrolments/:id/status', adminRateLimiter, requireMenuPermission('enrolments', 'edit'), validateParams(idParamSchema), validateBody(enrolmentStatusSchema), async (req, res) => {
   const { status } = req.body;
   const updated = DB.updateEnrolmentPaymentStatus(req.params.id, status);
   if (!updated) {
@@ -998,24 +1181,45 @@ apiRouter.patch('/admin/enrolments/:id/status', requireMenuPermission('enrolment
     }
   }
 
+  logSecurityEvent({
+    event: 'admin_mutation',
+    req,
+    actorId: req.adminUser?.userId,
+    actorName: req.adminUser?.name,
+    actorRole: req.adminUser?.role,
+    targetType: 'enrolment',
+    targetId: updated.id,
+    details: { action: 'status_update', status }
+  });
+
   res.json({ success: true, enrolment: updated });
 });
 
 // Enrolment Deletion Route (Admin - Permanent)
-apiRouter.delete('/admin/enrolments/:id', requireMenuPermission('enrolments', 'delete'), async (req, res) => {
+apiRouter.delete('/admin/enrolments/:id', adminRateLimiter, requireMenuPermission('enrolments', 'delete'), validateParams(idParamSchema), async (req, res, next: NextFunction) => {
   try {
     const success = await DB.deleteEnrolment(req.params.id);
     if (!success) {
       return res.status(404).json({ error: 'Enrolment not found.' });
     }
+    logSecurityEvent({
+      event: 'admin_mutation',
+      req,
+      actorId: req.adminUser?.userId,
+      actorName: req.adminUser?.name,
+      actorRole: req.adminUser?.role,
+      targetType: 'enrolment',
+      targetId: req.params.id,
+      details: { action: 'delete' }
+    });
     res.json({ success: true, message: 'Enrolment permanently deleted.' });
-  } catch (err: any) {
-    res.status(500).json({ error: 'Error deleting enrolment.' });
+  } catch (err) {
+    next(err);
   }
 });
 
 // 17. Certificate Routes (Public Verification + Admin Management)
-apiRouter.get('/certificates/:id', publicRateLimiter, async (req, res) => {
+apiRouter.get('/certificates/:id', publicRateLimiter, validateParams(idParamSchema), async (req, res) => {
   const query = req.params.id;
   let cert = DB.getCertificateById(query);
   let allCerts = DB.getCertificatesByEnrolment(query);
@@ -1030,23 +1234,28 @@ apiRouter.get('/certificates/:id', publicRateLimiter, async (req, res) => {
     } catch {}
   }
 
-  const enrolments = DB.getEnrolmentsByStudent(query);
-
   if (!cert && allCerts.length === 0) {
     return res.status(404).json({ error: 'Certificate not found. Please verify the Certificate ID or Enrollment Number.' });
   }
 
+  // Strip studentEmail and enrolment PII from public certificate verification response
+  const stripCertPii = (c: any) => {
+    const { studentEmail: _email, ...publicCert } = c;
+    return publicCert;
+  };
+
   const primaryCert = cert || allCerts[0];
+  const safeCerts = (allCerts.length > 0 ? allCerts : [primaryCert]).map(stripCertPii);
+
   res.json({
     success: true,
-    certificate: primaryCert,
-    certificates: allCerts.length > 0 ? allCerts : [primaryCert],
-    student: enrolments[0]?.student || { fullName: primaryCert.studentName, email: primaryCert.studentEmail },
-    enrolment: enrolments[0] || null
+    certificate: stripCertPii(primaryCert),
+    certificates: safeCerts,
+    student: { fullName: primaryCert.studentName }
   });
 });
 
-apiRouter.get('/admin/certificates', requireMenuPermission('certificates', 'view'), async (req, res) => {
+apiRouter.get('/admin/certificates', adminRateLimiter, requireMenuPermission('certificates', 'view'), validateQuery(certificatesQuerySchema), async (req, res) => {
   if (SupabaseService.isAvailable()) {
     try {
       const remote = await SupabaseService.getCertificates();
@@ -1069,47 +1278,77 @@ apiRouter.get('/admin/certificates', requireMenuPermission('certificates', 'view
   res.json({ success: true, certificates: list });
 });
 
-apiRouter.post('/admin/certificates', requireMenuPermission('certificates', 'create'), validateBody(certificateCreateSchema), (req, res) => {
+apiRouter.post('/admin/certificates', adminRateLimiter, requireMenuPermission('certificates', 'create'), validateBody(certificateCreateSchema), (req, res, next: NextFunction) => {
   try {
     const id = req.body.id || req.body.certId;
     const newCert = DB.createCertificate({ ...req.body, id });
+    logSecurityEvent({
+      event: 'admin_mutation',
+      req,
+      actorId: req.adminUser?.userId,
+      actorName: req.adminUser?.name,
+      actorRole: req.adminUser?.role,
+      targetType: 'certificate',
+      targetId: newCert.id,
+      details: { action: 'create' }
+    });
     res.json({ success: true, certificate: newCert });
-  } catch (err: any) {
-    res.status(500).json({ error: 'Failed to issue certificate' });
+  } catch (err) {
+    next(err);
   }
 });
 
-apiRouter.patch('/admin/certificates/:id', requireMenuPermission('certificates', 'edit'), validateBody(certificateUpdateSchema), (req, res) => {
+apiRouter.patch('/admin/certificates/:id', adminRateLimiter, requireMenuPermission('certificates', 'edit'), validateParams(idParamSchema), validateBody(certificateUpdateSchema), (req, res, next: NextFunction) => {
   try {
     const updated = DB.updateCertificate(req.params.id, req.body);
     if (!updated) {
       return res.status(404).json({ error: 'Certificate not found' });
     }
+    logSecurityEvent({
+      event: 'admin_mutation',
+      req,
+      actorId: req.adminUser?.userId,
+      actorName: req.adminUser?.name,
+      actorRole: req.adminUser?.role,
+      targetType: 'certificate',
+      targetId: req.params.id,
+      details: { action: 'update' }
+    });
     res.json({ success: true, certificate: updated });
-  } catch (err: any) {
-    res.status(500).json({ error: 'Failed to update certificate' });
+  } catch (err) {
+    next(err);
   }
 });
 
-apiRouter.delete('/admin/certificates/:id', requireMenuPermission('certificates', 'delete'), async (req, res) => {
+apiRouter.delete('/admin/certificates/:id', adminRateLimiter, requireMenuPermission('certificates', 'delete'), validateParams(idParamSchema), async (req, res, next: NextFunction) => {
   try {
     const success = await DB.deleteCertificate(req.params.id);
     if (!success) {
       return res.status(404).json({ error: 'Certificate not found' });
     }
+    logSecurityEvent({
+      event: 'admin_mutation',
+      req,
+      actorId: req.adminUser?.userId,
+      actorName: req.adminUser?.name,
+      actorRole: req.adminUser?.role,
+      targetType: 'certificate',
+      targetId: req.params.id,
+      details: { action: 'delete' }
+    });
     res.json({ success: true });
-  } catch (err: any) {
-    res.status(500).json({ error: 'Failed to delete certificate' });
+  } catch (err) {
+    next(err);
   }
 });
 
 // 18. Project Submission & Mentorship Evaluation Routes (Admin)
-apiRouter.get('/admin/projects', requireMenuPermission('projects', 'view'), (_req, res) => {
+apiRouter.get('/admin/projects', adminRateLimiter, requireMenuPermission('projects', 'view'), (_req, res) => {
   const projects = DB.getAllProjectSubmissions();
   res.json({ success: true, projects });
 });
 
-apiRouter.post('/admin/projects/:enrolmentId/review', requireMenuPermission('projects', 'edit'), validateBody(projectReviewSchema), (req, res) => {
+apiRouter.post('/admin/projects/:enrolmentId/review', adminRateLimiter, requireMenuPermission('projects', 'edit'), validateParams(enrolmentIdParamSchema), validateBody(projectReviewSchema), (req, res) => {
   const { status, feedback, score, reviewerName } = req.body;
   const updated = DB.reviewStudentProject(req.params.enrolmentId, {
     status,
@@ -1120,5 +1359,15 @@ apiRouter.post('/admin/projects/:enrolmentId/review', requireMenuPermission('pro
   if (!updated) {
     return res.status(404).json({ error: 'Enrolment or project submission not found.' });
   }
+  logSecurityEvent({
+    event: 'admin_mutation',
+    req,
+    actorId: req.adminUser?.userId,
+    actorName: req.adminUser?.name,
+    actorRole: req.adminUser?.role,
+    targetType: 'project_review',
+    targetId: req.params.enrolmentId,
+    details: { status, score }
+  });
   res.json({ success: true, enrolment: updated });
 });

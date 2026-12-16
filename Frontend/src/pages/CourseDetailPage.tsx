@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { getCourseBySlug, CourseItem } from '../config/coursesData.js';
+import { getCourseBySlug, CourseItem, COURSES_CATALOG } from '../config/coursesData.js';
 import { CinematicTextReveal } from '../components/CinematicTextReveal.js';
 import { CinematicCard } from '../components/CinematicCard.js';
 import {
@@ -29,16 +29,35 @@ import {
   Sparkles
 } from 'lucide-react';
 import { CoursePurchaseModal } from '../components/CoursePurchaseModal.js';
+import { ToolLogo } from '../components/ToolLogo.js';
 import { getApiUrl } from '../config/api.js';
 
 export const CourseDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const [course, setCourse] = useState<CourseItem | null>(() => slug ? (getCourseBySlug(slug) || null) : null);
+  const [allCourses, setAllCourses] = useState<CourseItem[]>(() => COURSES_CATALOG);
   const [loading, setLoading] = useState<boolean>(!course);
+  const [apiLoaded, setApiLoaded] = useState<boolean>(false);
   const [showPurchaseModal, setShowPurchaseModal] = useState<boolean>(false);
 
   useEffect(() => {
+    fetch(getApiUrl('/api/courses'))
+      .then(res => res.json())
+      .then(data => {
+        if (data.courses && Array.isArray(data.courses) && data.courses.length > 0) {
+          setAllCourses(data.courses);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (slug) {
+      const localMatch = getCourseBySlug(slug) || null;
+      setCourse(localMatch);
+      setApiLoaded(false);
+      setActiveModuleIndex(0);
+      setActiveFaqIndex(null);
       fetch(getApiUrl(`/api/courses/${slug}`))
         .then(res => res.json())
         .then(data => {
@@ -47,7 +66,10 @@ export const CourseDetailPage: React.FC = () => {
           }
         })
         .catch(() => {})
-        .finally(() => setLoading(false));
+        .finally(() => {
+          setLoading(false);
+          setApiLoaded(true);
+        });
     }
   }, [slug]);
 
@@ -200,26 +222,67 @@ export const CourseDetailPage: React.FC = () => {
                 ))}
               </div>
 
+              {/* Key Highlights 2-Card Strip (SkillFort-style scannable metrics) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                <div className="p-4 rounded-2xl bg-[#F7FAF8] border border-black/[0.06] space-y-1">
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#14723B] flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" /> Duration &amp; Effort
+                  </span>
+                  <div className="text-lg font-extrabold text-[#111111] font-heading">
+                    {course.duration || `${course.durationWeeks || 6} Weeks`}
+                  </div>
+                  <p className="text-xs text-[#666666]">
+                    Live pods · 1-on-1 code reviews &amp; daily standups
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#F7FAF8] border border-black/[0.06] space-y-1">
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#14723B] flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5" /> Mode &amp; Cohort
+                  </span>
+                  <div className="text-lg font-extrabold text-[#111111] font-heading truncate" title={course.mode}>
+                    {course.mode || 'Offline / Hybrid'}
+                  </div>
+                  <p className="text-xs text-[#666666]">
+                    Next batch: <span className="font-semibold text-[#1E9E54]">{course.nextBatch}</span>
+                  </p>
+                </div>
+              </div>
+
               {/* CTAs */}
               <div className="flex flex-wrap items-center gap-4 pt-4">
-                <LusionMagnetic strength={8}>
-                  <button
-                    type="button"
-                    onClick={() => setShowPurchaseModal(true)}
-                    className="px-7 py-3.5 bg-[#1E9E54] hover:bg-[#14723B] text-white font-bold rounded-full transition-all text-xs font-mono uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-md hover:shadow-lg"
-                  >
-                    <Sparkles className="w-4 h-4" />
-                    <span>Purchase Course (3 Tiers)</span>
-                  </button>
-                </LusionMagnetic>
+                {!apiLoaded ? (
+                  <div className="h-12 w-56 rounded-full bg-[#1E9E54]/15 animate-pulse" />
+                ) : (course as any).tierPricingEnabled === false ? (
+                  <LusionMagnetic strength={8}>
+                    <Link
+                      to={`/enrol?course=${course.slug}`}
+                      className="px-7 py-3.5 bg-[#1E9E54] hover:bg-[#14723B] text-white font-bold rounded-full transition-all text-xs font-mono uppercase tracking-wider flex items-center gap-2 shadow-md hover:shadow-lg"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>Enrol Now — {course.startingFeeFormatted || '₹40,000'}</span>
+                    </Link>
+                  </LusionMagnetic>
+                ) : (
+                  <LusionMagnetic strength={8}>
+                    <button
+                      type="button"
+                      onClick={() => setShowPurchaseModal(true)}
+                      className="px-7 py-3.5 bg-[#1E9E54] hover:bg-[#14723B] text-white font-bold rounded-full transition-all text-xs font-mono uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-md hover:shadow-lg"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>Purchase Course (3 Tiers)</span>
+                    </button>
+                  </LusionMagnetic>
+                )}
 
                 <LusionMagnetic strength={8}>
                   <Link
-                    to={`/enrol?course=${course.slug}&type=internship`}
+                    to={`/enrol?course=${course.slug}`}
                     className="lusion-cta-btn"
                   >
                     <span className="cta-dot"></span>
-                    <span className="cta-text">Internship Enrolment</span>
+                    <span className="cta-text">Apply for Next Cohort</span>
                     <span className="cta-arrow">
                       <ArrowRight className="w-4 h-4" />
                     </span>
@@ -228,7 +291,7 @@ export const CourseDetailPage: React.FC = () => {
 
                 <LusionMagnetic strength={6}>
                   <a
-                    href={`https://wa.me/919345615913?text=Hi%20VGM%20Skill%20Hub,%20I%20am%20interested%20in%20${encodeURIComponent(course.title)}`}
+                    href={`https://wa.me/919342615913?text=Hi%20VGM%20Skill%20Hub,%20I%20am%20interested%20in%20${encodeURIComponent(course.title)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="px-6 py-3.5 bg-[#F0F2F4] hover:bg-[#E8ECEF] border border-black/10 text-[#111111] font-semibold rounded-full transition-all text-xs uppercase tracking-wider flex items-center gap-2"
@@ -257,10 +320,16 @@ export const CourseDetailPage: React.FC = () => {
                 )}
 
                 <div className="space-y-1">
-                  <span className="text-xs font-mono font-bold text-[#777777] uppercase tracking-wider">Starting Investment</span>
+                  <span className="text-xs font-mono font-bold text-[#777777] uppercase tracking-wider">Program Tuition</span>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-[#1E9E54] text-3xl font-black font-mono">{course.startingFeeFormatted}</span>
-                    <span className="text-xs text-[#777777]">EMI Available</span>
+                    {!apiLoaded ? (
+                      <div className="h-9 w-32 bg-[#1E9E54]/15 rounded animate-pulse" />
+                    ) : (
+                      <>
+                        <span className="text-[#1E9E54] text-3xl font-black font-mono">{course.startingFeeFormatted}</span>
+                        <span className="text-xs text-[#777777]">All-inclusive</span>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -288,9 +357,9 @@ export const CourseDetailPage: React.FC = () => {
 
                   <div className="flex items-center justify-between">
                     <span className="text-[#666666] flex items-center gap-2">
-                      <Briefcase className="w-4 h-4 text-[#1E9E54]" /> Avg Placement
+                      <Briefcase className="w-4 h-4 text-[#1E9E54]" /> Skill Level
                     </span>
-                    <span className="font-semibold text-[#111111] font-mono">{course.averagePackage}</span>
+                    <span className="font-semibold text-[#111111] font-mono text-xs">{course.level}</span>
                   </div>
 
                   <div className="flex items-center justify-between">
@@ -320,20 +389,43 @@ export const CourseDetailPage: React.FC = () => {
         </div>
       </motion.section>
 
-      {/* 3. Technologies & Toolchain Stack */}
+      {/* 3. Skills Covered & Toolchain Stack */}
       <motion.section
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: false, amount: 0.15 }}
+        viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.7 }}
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16"
       >
-        <div className="bg-[#F7F8FA] rounded-3xl border border-black/5 p-8 space-y-6">
-          <div className="max-w-2xl">
+        <div className="bg-[#F7F8FA] rounded-3xl border border-black/5 p-8 space-y-7">
+          {/* Skills Covered Pill Chips */}
+          {course.highlights && course.highlights.length > 0 && (
+            <div className="space-y-3">
+              <div>
+                <span className="font-mono text-xs text-[#1E9E54] uppercase tracking-wider font-bold">SKILLS COVERED</span>
+                <h2 className="text-2xl font-black text-[#111111] mt-1 font-heading">
+                  Core Competencies You&apos;ll Master
+                </h2>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {course.highlights.map((skill, sIdx) => (
+                  <span
+                    key={sIdx}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E9F7EE] border border-[#1E9E54]/15 text-[#14532D] text-xs sm:text-sm font-semibold"
+                  >
+                    <Check className="w-3.5 h-3.5 text-[#1E9E54] shrink-0" />
+                    <span>{skill}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="max-w-2xl border-t border-black/[0.06] pt-6">
             <span className="font-mono text-xs text-[#1E9E54] uppercase tracking-wider font-bold">PRODUCTION TOOLCHAIN</span>
-            <h2 className="text-2xl font-black text-[#111111] mt-1 font-heading">
+            <h3 className="text-xl font-black text-[#111111] mt-1 font-heading">
               Tools, Frameworks &amp; Technologies You Will Master
-            </h2>
+            </h3>
             <p className="text-sm text-[#666666] mt-1">
               Every tool taught is chosen based on live software requirements at VGM Soft Tech and enterprise hiring criteria.
             </p>
@@ -345,12 +437,13 @@ export const CourseDetailPage: React.FC = () => {
                 key={tool}
                 initial={{ opacity: 0, y: 14, scale: 0.92 }}
                 whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                viewport={{ once: false, amount: 0.15 }}
+                viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.45, delay: tIdx * 0.03, ease: LUSION_EASE }}
                 whileHover={{ y: -4, scale: 1.05 }}
-                className="p-3 bg-white border border-black/5 rounded-xl text-center font-medium text-xs text-[#555555] flex flex-col items-center justify-center gap-1.5 hover:border-[#1E9E54]/50 hover:text-[#111111] transition-all shadow-2xs"
+                className="group p-3 bg-white border border-black/5 rounded-xl text-center font-medium text-xs text-[#555555] flex flex-col items-center justify-center gap-2 hover:border-[#1E9E54]/50 hover:text-[#111111] transition-all shadow-2xs"
+                title={tool}
               >
-                <Terminal className="w-4 h-4 text-[#1E9E54]" />
+                <ToolLogo tool={tool} />
                 <span className="truncate w-full font-mono">{tool}</span>
               </motion.div>
             ))}
@@ -358,11 +451,11 @@ export const CourseDetailPage: React.FC = () => {
         </div>
       </motion.section>
 
-      {/* 4. Interactive Curriculum Explorer */}
+      {/* 4. Interactive Curriculum Explorer + Outcomes Panel (2-Column) */}
       <motion.section
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: false, amount: 0.15 }}
+        viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.7 }}
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16"
       >
@@ -377,7 +470,8 @@ export const CourseDetailPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-7 space-y-4">
             {displayCurriculum.map((mod, idx) => {
               const isOpen = activeModuleIndex === idx;
               return (
@@ -452,6 +546,67 @@ export const CourseDetailPage: React.FC = () => {
                 </div>
               );
             })}
+            </div>
+
+            {/* Right Column: Program Outcomes & Deliverables Panel */}
+            <div className="lg:col-span-5 lg:sticky lg:top-28">
+              <div className="rounded-3xl bg-[#F7FAF8] border border-[#1E9E54]/20 p-6 sm:p-8 space-y-6 shadow-xs">
+                <div>
+                  <span className="text-xs font-mono font-bold text-[#1E9E54] uppercase tracking-wider">PROGRAM OUTCOMES</span>
+                  <h3 className="text-2xl font-black text-[#111111] mt-1 font-heading">
+                    What You Walk Out With
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#555555] mt-1">
+                    Concrete engineering deliverables and verified credentials ready for technical interviews.
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  {[
+                    'Ship real production features inside active VGM Soft Tech repositories — not toy demos.',
+                    'Push clean Git branches reviewed 1-on-1 by senior engineers with architecture feedback.',
+                    'Earn a QR-verified Completion Certificate & official Internship Experience Letter.',
+                    'Complete mock technical interviews, resume audits, and placement referrals.'
+                  ].map((outcome, oIdx) => (
+                    <div key={oIdx} className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-black/[0.05] text-xs sm:text-sm text-[#333333]">
+                      <Check className="w-4 h-4 text-[#1E9E54] shrink-0 mt-0.5" />
+                      <span>{outcome}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="border-t border-black/[0.06] pt-4 space-y-2">
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#666666] block">
+                    Capstone &amp; Weekly Deliverables
+                  </span>
+                  <ul className="space-y-1.5">
+                    {displayCurriculum.slice(0, 3).map((m, mIdx) => (
+                      <li key={mIdx} className="text-xs text-[#444444] flex items-start gap-2">
+                        <Laptop className="w-3.5 h-3.5 text-[#1E9E54] shrink-0 mt-0.5" />
+                        <span className="line-clamp-1">{m.handsOnProject}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="pt-1 flex flex-col sm:flex-row gap-3">
+                  <Link
+                    to={`/enrol?course=${course.slug}`}
+                    className="flex-1 py-3 px-5 bg-[#1E9E54] hover:bg-[#14723B] text-white text-xs font-bold uppercase tracking-wider rounded-full text-center transition-colors"
+                  >
+                    Apply for Next Cohort
+                  </Link>
+                  <a
+                    href={`https://wa.me/919342615913?text=${encodeURIComponent(`Hi VGM Skill Hub, I want to book a free demo for ${course.title}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="py-3 px-5 bg-white hover:bg-[#F0F2F4] border border-black/10 text-[#111111] text-xs font-bold uppercase tracking-wider rounded-full text-center transition-colors"
+                  >
+                    Book Free Demo
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </motion.section>
@@ -460,7 +615,7 @@ export const CourseDetailPage: React.FC = () => {
       <motion.section
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: false, amount: 0.15 }}
+        viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.7 }}
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-20"
       >
@@ -474,7 +629,14 @@ export const CourseDetailPage: React.FC = () => {
           </p>
         </div>
 
-        {(course as any).tierPricingEnabled === false || planKeys.length === 0 ? (
+        {!apiLoaded ? (
+          <div className="max-w-lg mx-auto rounded-3xl border border-black/10 bg-[#F7F8FA] p-8 space-y-4 animate-pulse">
+            <div className="h-6 w-52 bg-black/10 rounded" />
+            <div className="h-8 w-32 bg-[#1E9E54]/20 rounded" />
+            <div className="h-3 w-full bg-black/5 rounded" />
+            <div className="h-3 w-4/5 bg-black/5 rounded" />
+          </div>
+        ) : (course as any).tierPricingEnabled === false || planKeys.length === 0 ? (
           <div className="max-w-lg mx-auto">
             <CinematicCard
               highlight
@@ -584,7 +746,7 @@ export const CourseDetailPage: React.FC = () => {
       <motion.section
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: false, amount: 0.15 }}
+        viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.7 }}
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-20"
       >
@@ -606,7 +768,7 @@ export const CourseDetailPage: React.FC = () => {
                     key={role}
                     initial={{ opacity: 0, scale: 0.9, y: 8 }}
                     whileInView={{ opacity: 1, scale: 1, y: 0 }}
-                    viewport={{ once: false, amount: 0.2 }}
+                    viewport={{ once: true, amount: 0.2 }}
                     transition={{ duration: 0.4, delay: rIdx * 0.05, ease: LUSION_EASE }}
                     whileHover={{ y: -2, scale: 1.04 }}
                     className="px-3.5 py-1.5 bg-white border border-black/10 rounded-full text-xs sm:text-sm text-[#14723B] font-medium shadow-2xs font-mono"
@@ -617,17 +779,17 @@ export const CourseDetailPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="lg:col-span-5 grid grid-cols-2 gap-4">
+            <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <motion.div
                 initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: false, amount: 0.2 }}
+                viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.55, ease: LUSION_EASE }}
                 whileHover={{ y: -4 }}
-                className="bg-white border border-black/5 rounded-2xl p-6 text-center shadow-xs"
+                className="bg-white border border-black/5 rounded-2xl p-6 text-center shadow-xs flex flex-col justify-center"
               >
                 <span className="text-xs text-[#777777] uppercase font-mono">Average Package</span>
-                <span className="text-2xl sm:text-3xl font-black text-[#1E9E54] block mt-1 font-mono">
+                <span className="text-xl sm:text-2xl font-black text-[#1E9E54] block mt-1 font-mono whitespace-nowrap">
                   {course.averagePackage}
                 </span>
                 <span className="text-[11px] text-[#888888] mt-1 block">Freshers &amp; Juniors</span>
@@ -636,13 +798,13 @@ export const CourseDetailPage: React.FC = () => {
               <motion.div
                 initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: false, amount: 0.2 }}
+                viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.55, delay: 0.08, ease: LUSION_EASE }}
                 whileHover={{ y: -4 }}
-                className="bg-white border border-black/5 rounded-2xl p-6 text-center shadow-xs"
+                className="bg-white border border-black/5 rounded-2xl p-6 text-center shadow-xs flex flex-col justify-center"
               >
                 <span className="text-xs text-[#777777] uppercase font-mono">Highest Package</span>
-                <span className="text-2xl sm:text-3xl font-black text-[#D97706] block mt-1 font-mono">
+                <span className="text-xl sm:text-2xl font-black text-[#D97706] block mt-1 font-mono whitespace-nowrap">
                   {course.highestPackage}
                 </span>
                 <span className="text-[11px] text-[#888888] mt-1 block">Top Performers</span>
@@ -657,7 +819,7 @@ export const CourseDetailPage: React.FC = () => {
       <motion.section
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: false, amount: 0.15 }}
+        viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.7 }}
         className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 mt-20 space-y-6"
       >
@@ -676,7 +838,7 @@ export const CourseDetailPage: React.FC = () => {
                 key={idx}
                 initial={{ opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: false, amount: 0.15 }}
+                viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.45, delay: idx * 0.05, ease: LUSION_EASE }}
                 className={`rounded-2xl border border-black/5 overflow-hidden transition-all ${isOpen ? 'bg-[#F7F8FA]' : 'bg-white'}`}
               >
@@ -706,6 +868,70 @@ export const CourseDetailPage: React.FC = () => {
           })}
         </div>
       </motion.section>
+
+      {/* 8. Related Tracks (3-Column Grid) */}
+      {(() => {
+        const related = allCourses.filter(
+          (c) => c.category === course.category && c.slug !== course.slug
+        ).slice(0, 3);
+        if (related.length === 0) return null;
+        return (
+          <motion.section
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.6 }}
+            className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-20 space-y-6"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <span className="text-xs font-mono font-bold text-[#1E9E54] uppercase tracking-wider">EXPLORE MORE IN {course.category.toUpperCase()}</span>
+                <h2 className="text-2xl sm:text-3xl font-black text-[#111111] mt-1 font-heading">
+                  Related Engineering Tracks
+                </h2>
+              </div>
+              <Link
+                to={`/courses?category=${encodeURIComponent(course.category)}`}
+                className="text-xs font-mono font-bold text-[#1E9E54] hover:underline inline-flex items-center gap-1"
+              >
+                <span>View all {course.category} courses</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {related.map((rel) => (
+                <Link
+                  key={rel.slug}
+                  to={`/courses/${rel.slug}`}
+                  className="group p-6 rounded-3xl bg-[#F7F8FA] hover:bg-white border border-black/[0.06] hover:border-[#1E9E54]/40 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#1E9E54]/10 text-[#14723B] text-[10px] font-mono font-bold uppercase">
+                        {rel.badge || 'TRACK'}
+                      </span>
+                      <span className="text-xs font-mono text-[#666666]">{rel.duration}</span>
+                    </div>
+                    <h3 className="text-lg font-black text-[#111111] group-hover:text-[#1E9E54] transition-colors font-heading">
+                      {rel.title}
+                    </h3>
+                    <p className="text-xs text-[#666666] line-clamp-2 leading-relaxed">
+                      {rel.headline}
+                    </p>
+                  </div>
+                  <div className="pt-3 border-t border-black/[0.06] flex items-center justify-between text-xs font-bold text-[#111111] group-hover:text-[#1E9E54]">
+                    <span>{rel.startingFeeFormatted || '₹40,000'}</span>
+                    <span className="inline-flex items-center gap-1">
+                      View program <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </motion.section>
+        );
+      })()}
 
       {/* Course Purchase 3-Tier Modal */}
       {course && (

@@ -16,6 +16,7 @@ const sectionAnim = {
 
 export const AboutContactPage: React.FC = () => {
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
+  const [inquiryError, setInquiryError] = useState<string | null>(null);
   const [inquiryForm, setInquiryForm] = useState({
     name: '',
     email: '',
@@ -25,6 +26,35 @@ export const AboutContactPage: React.FC = () => {
 
   const handleSubmitInquiry = (e: React.FormEvent) => {
     e.preventDefault();
+    setInquiryError(null);
+
+    const name = inquiryForm.name.trim();
+    const email = inquiryForm.email.trim();
+    const mobile = inquiryForm.mobile.replace(/\D/g, '');
+    const question = inquiryForm.question.trim();
+
+    if (!name) {
+      setInquiryError('Please enter your name.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setInquiryError('Please enter a valid email address.');
+      return;
+    }
+    if (mobile && !/^[6-9]\d{9}$/.test(mobile)) {
+      setInquiryError('If provided, please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+    if (!question) {
+      setInquiryError('Please enter your question.');
+      return;
+    }
+
+    const subject = encodeURIComponent(`Admission Inquiry from ${name}`);
+    const body = encodeURIComponent(
+      `Name: ${name}\nEmail: ${email}\nMobile: ${mobile || 'Not provided'}\n\nQuestion:\n${question}`
+    );
+    window.location.href = `mailto:${CONTACT_INFO.email}?subject=${subject}&body=${body}`;
     setInquirySubmitted(true);
   };
 
@@ -141,7 +171,7 @@ export const AboutContactPage: React.FC = () => {
                         rel="noopener noreferrer"
                         className="text-xs font-semibold text-[#1E9E54] hover:underline mt-0.5 inline-block"
                       >
-                        Open WhatsApp Chat (+91 9345615913) →
+                        Open WhatsApp Chat (+91 9342615913) →
                       </a>
                     </div>
                   </div>
@@ -211,15 +241,34 @@ export const AboutContactPage: React.FC = () => {
                 </p>
 
                 {inquirySubmitted ? (
-                  <div className="p-4 bg-[#1E9E54]/10 border border-[#1E9E54]/30 rounded-2xl text-xs text-[#1E9E54] flex items-center gap-3">
-                    <CheckCircle2 className="w-5 h-5 text-[#1E9E54] shrink-0" />
-                    <div>
-                      <strong className="block text-[#111111]">Thank you! Your message has been received.</strong>
-                      <span className="text-[#555555]">An admissions mentor will reply to <strong className="text-[#111111]">{inquiryForm.email}</strong> shortly.</span>
+                  <div className="p-4 bg-[#1E9E54]/10 border border-[#1E9E54]/30 rounded-2xl text-xs text-[#1E9E54] flex items-start gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-[#1E9E54] shrink-0 mt-0.5" />
+                    <div className="space-y-1.5">
+                      <strong className="block text-[#111111]">Your email draft is ready!</strong>
+                      <span className="text-[#555555] block">
+                        If your email client did not open automatically, you can email{' '}
+                        <a href={`mailto:${CONTACT_INFO.email}`} className="underline font-semibold text-[#111111]">
+                          {CONTACT_INFO.email}
+                        </a>{' '}
+                        or message us on{' '}
+                        <a
+                          href={`${CONTACT_INFO.whatsappUrl}?text=${encodeURIComponent(`Hi VGM Skill Hub, I am ${inquiryForm.name.trim()}. ${inquiryForm.question.trim()}`)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline font-semibold text-[#1E9E54]"
+                        >
+                          WhatsApp
+                        </a>.
+                      </span>
                     </div>
                   </div>
                 ) : (
                   <form onSubmit={handleSubmitInquiry} className="space-y-3.5 pt-2">
+                    {inquiryError && (
+                      <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
+                        {inquiryError}
+                      </div>
+                    )}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <input
                         type="text"

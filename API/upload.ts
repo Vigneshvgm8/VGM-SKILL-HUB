@@ -2,10 +2,11 @@ import { Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { ENV } from './env.js';
 import { getSupabaseClient } from './supabase.js';
 
 // Configurable upload settings
-const MAX_UPLOAD_SIZE = Number(process.env.MAX_UPLOAD_SIZE_BYTES) || 5 * 1024 * 1024; // 5 MB default
+const MAX_UPLOAD_SIZE = ENV.MAX_UPLOAD_SIZE_BYTES;
 const UPLOADS_DIR = path.resolve(process.cwd(), 'storage', 'uploads');
 
 // Ensure isolated storage directory exists outside public web root

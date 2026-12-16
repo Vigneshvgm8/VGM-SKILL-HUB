@@ -209,8 +209,8 @@ export const CONTACT_INFO = {
   name: 'VGM Skill Hub',
   parentCompany: 'VGM Soft Tech',
   location: 'Saibaba Colony, Coimbatore, Tamil Nadu, India',
-  phone: '+91 9345615913',
+  phone: '+91 9342615913',
   email: 'intern@vgmsofttech.com',
-  whatsappUrl: 'https://wa.me/919345615913',
+  whatsappUrl: 'https://wa.me/919342615913',
   workingHours: 'Monday – Saturday: 9:00 AM – 6:30 PM IST'
 };

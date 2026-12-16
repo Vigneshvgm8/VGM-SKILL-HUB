@@ -9,14 +9,14 @@ import {
   LusionMagnetic,
   LUSION_EASE,
 } from './LusionMotionPrimitives.js';
-import { 
-  Phone, 
-  Mail, 
-  MapPin, 
-  ArrowRight, 
-  ShieldCheck, 
-  Award, 
-  CheckCircle2, 
+import {
+  Phone,
+  Mail,
+  MapPin,
+  ArrowRight,
+  ShieldCheck,
+  Award,
+  CheckCircle2,
   Lock
 } from 'lucide-react';
 import { CONTACT_INFO } from '../config/programData.js';
@@ -34,7 +34,7 @@ export const Footer: React.FC = () => {
           setCourses(data.courses);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const topBadges = [
@@ -134,7 +134,6 @@ export const Footer: React.FC = () => {
                 <ShieldCheck className="w-3.5 h-3.5 text-[#1E9E54]" />
                 <span>Razorpay Verified Merchant</span>
               </span>
-              <span className="text-[#777777] font-mono text-[11px]">ISO 9001:2015 Accredited</span>
             </div>
           </LusionRevealBlock>
 
@@ -152,8 +151,8 @@ export const Footer: React.FC = () => {
                   viewport={{ once: false, amount: 0.1 }}
                   transition={{ duration: 0.4, delay: idx * 0.05 }}
                 >
-                  <Link 
-                    to={`/courses?category=${encodeURIComponent(category)}`} 
+                  <Link
+                    to={`/courses?category=${encodeURIComponent(category)}`}
                     className="text-[#666666] hover:text-[#1E9E54] hover:translate-x-1 transition-all line-clamp-1 block font-medium"
                   >
                     {category}
@@ -167,8 +166,8 @@ export const Footer: React.FC = () => {
                 </li>
               )}
               <li className="pt-1.5">
-                <Link 
-                  to="/courses" 
+                <Link
+                  to="/courses"
                   className="text-[#1E9E54] hover:text-[#14723B] font-bold inline-flex items-center gap-1 text-xs uppercase tracking-wider group"
                 >
                   <span>View All {courses.length > 0 ? `${courses.length} ` : ''}Tracks</span>
@@ -194,11 +193,10 @@ export const Footer: React.FC = () => {
                 <li key={lnk.to}>
                   <Link
                     to={lnk.to}
-                    className={`transition-all hover:translate-x-1 inline-flex items-center gap-1.5 ${
-                      lnk.highlight
+                    className={`transition-all hover:translate-x-1 inline-flex items-center gap-1.5 ${lnk.highlight
                         ? 'text-[#111111] hover:text-[#1E9E54] font-semibold'
                         : 'text-[#666666] hover:text-[#111111]'
-                    }`}
+                      }`}
                   >
                     {lnk.highlight && <span className="w-1.5 h-1.5 rounded-full bg-[#1E9E54] animate-pulse" />}
                     <span>{lnk.label}</span>
@@ -206,13 +204,13 @@ export const Footer: React.FC = () => {
                 </li>
               ))}
               <li className="pt-1 border-t border-black/5">
-                <a 
-                  href="/adminweb" 
+                <Link
+                  to="/admin"
                   className="text-[#888888] hover:text-[#111111] transition-colors text-xs flex items-center gap-1 font-mono"
                 >
                   <Lock className="w-3 h-3 text-[#888888]" />
                   <span>Staff Admin Console</span>
-                </a>
+                </Link>
               </li>
             </ul>
           </LusionRevealBlock>

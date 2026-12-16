@@ -35,7 +35,7 @@ export const PoliciesPage: React.FC = () => {
         />
         <LusionMaskLine delay={0.1}>
           <p className="text-sm text-slate-600 mt-1">
-            VGM Skill Hub (VGM Soft Tech, Coimbatore, India). Required disclosures for Razorpay payment compliance.
+            VGM Skill Hub (VGM Soft Tech, Coimbatore, India). Official enrolment, privacy, and fee collection policies.
           </p>
         </LusionMaskLine>
         <LusionCrosshairRow count={4} className="pt-4" />
@@ -96,7 +96,7 @@ export const PoliciesPage: React.FC = () => {
           <section className="space-y-2">
             <h3 className="font-heading font-semibold text-slate-900 text-base">2. Enrolment & Seat Confirmation</h3>
             <p>
-              Seats in each batch are limited to ensure direct mentor-student interaction. A student’s seat is officially confirmed only upon successful receipt of the program fee via the official payment gateway (Razorpay). An official Enrolment ID is generated upon successful payment.
+              Seats in each batch are limited to ensure direct mentor-student interaction. Upon submitting your application, an official Enrolment ID is generated and our admissions team will contact you telephonically to complete onboarding and fee collection. Your seat is confirmed once fee payment is verified by our staff.
             </p>
           </section>
 
@@ -120,7 +120,7 @@ export const PoliciesPage: React.FC = () => {
               For legal and contractual inquiries, contact: <br />
               <strong>VGM Skill Hub · VGM Soft Tech</strong><br />
               Saibaba Colony, Coimbatore, Tamil Nadu, India<br />
-              Email: <a href="mailto:intern@vgmsofttech.com" className="text-[#1E9E54] underline">intern@vgmsofttech.com</a> | Phone: +91 9345615913
+              Email: <a href="mailto:intern@vgmsofttech.com" className="text-[#1E9E54] underline">intern@vgmsofttech.com</a> | Phone: +91 9342615913
             </p>
           </section>
         </article>
@@ -144,7 +144,7 @@ export const PoliciesPage: React.FC = () => {
           <section className="space-y-2">
             <h3 className="font-heading font-semibold text-slate-900 text-base">2. Payment Data Security</h3>
             <p>
-              All online payments are securely processed through Razorpay (Razorpay Software Private Limited). VGM Skill Hub never collects, stores, or transmits credit/debit card numbers, CVVs, or bank netbanking passwords on its servers. Razorpay complies with PCI-DSS Level 1 standards and Indian RBI regulatory mandates.
+              Program fees are collected directly by authorized VGM Skill Hub admissions staff following telephonic onboarding confirmation, or via official payment links when enabled. VGM Skill Hub never collects or stores credit/debit card numbers, CVVs, or bank netbanking passwords on its servers.
             </p>
           </section>
 
@@ -170,7 +170,7 @@ export const PoliciesPage: React.FC = () => {
           <h2 className="text-xl font-heading font-bold text-slate-900">
             Refund & Cancellation Policy
           </h2>
-          <p className="text-slate-500 text-xs">Mandatory Merchant Policy for Razorpay</p>
+          <p className="text-slate-500 text-xs">Official Admissions &amp; Fee Policy</p>
 
           {/* EXACT REQUIRED PLACEHOLDER TEXT */}
           <div className="p-6 bg-amber-50 border border-amber-300 rounded-xl text-amber-950 font-mono text-xs sm:text-sm my-4">
@@ -180,7 +180,7 @@ export const PoliciesPage: React.FC = () => {
           <section className="space-y-2">
             <h3 className="font-heading font-semibold text-slate-900 text-base">Policy Notice</h3>
             <p>
-              The official refund and cancellation policy text is currently being finalized by VGM Skill Hub administration. In accordance with Indian consumer protection standards, students requesting batch reschedules or refund requests may contact the admissions desk at <a href="mailto:intern@vgmsofttech.com" className="text-[#1E9E54] underline">intern@vgmsofttech.com</a> or phone +91 9345615913.
+              The official refund and cancellation policy text is currently being finalized by VGM Skill Hub administration. In accordance with Indian consumer protection standards, students requesting batch reschedules or refund requests may contact the admissions desk at <a href="mailto:intern@vgmsofttech.com" className="text-[#1E9E54] underline">intern@vgmsofttech.com</a> or phone +91 9342615913.
             </p>
           </section>
         </article>

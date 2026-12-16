@@ -1,28 +1,56 @@
-import 'dotenv/config';
+import { ENV } from './env.js';
 import express, { Request, Response, NextFunction } from 'express';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import { apiRouter } from './routes.js';
 import { attachRequestId, apiErrorHandler } from './errorHandler.js';
+import { publicRateLimiter } from './rateLimiter.js';
+import { ADMIN_COOKIE_NAME, STUDENT_COOKIE_NAME } from './auth.js';
+import { logSecurityEvent } from './securityLogger.js';
 import { SupabaseService } from './supabase.js';
+import { hasSupabaseRbac, getRbacStorageMode } from './rbacLeadsDb.js';
 import { isConfiguredRazorpay, isLiveMode } from './razorpay.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+function isAllowedOrigin(origin: string): boolean {
+  if (ENV.CORS_ALLOWED_ORIGINS.includes(origin)) {
+    return true;
+  }
+  if (!ENV.isProduction) {
+    return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+  }
+  return false;
+}
+
+const SENSITIVE_PATH_REGEX = /(?:^|\/)(?:\.env(?:\..*)?|\.git(?:\/|$)|package(?:-lock)?\.json|node_modules(?:\/|$)|data(?:\/|$))|\.(?:map|sql|bak|zip)$/i;
+
 export async function startServer() {
   const app = express();
-  const PORT = Number(process.env.PORT) || 3000;
-  const isProduction = process.env.NODE_ENV === 'production' || __filename.endsWith('server.js');
+  const PORT = ENV.PORT;
+  const isProduction = ENV.isProduction;
+
+  app.disable('x-powered-by');
 
   // Trust proxy in production for accurate IP detection on Render / reverse proxies
   if (isProduction) {
     app.set('trust proxy', 1);
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      const proto = req.headers['x-forwarded-proto'];
+      if (proto && proto !== 'https' && !req.hostname.includes('localhost')) {
+        return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+      }
+      next();
+    });
   }
 
-  // 1. Attach Request ID to every incoming request for structured tracing
+  // 1. Attach Request ID & parse cookies
   app.use(attachRequestId);
+  app.use(cookieParser());
 
   // 2. Raw body buffer retained for Razorpay webhook verification and secure file uploads
   app.use(express.json({
@@ -34,44 +62,100 @@ export async function startServer() {
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
   app.use(express.raw({ type: ['application/octet-stream', 'application/pdf', 'image/*'], limit: '10mb' }));
 
-  // 3. Security headers (Protection against sniffing, framing, XSS, and clickjacking)
-  app.use((_req, res, next) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-    res.setHeader('X-XSS-Protection', '1; mode=block');
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    if (isProduction) {
-      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-    }
-    next();
-  });
+  // 3. Security headers via Helmet (CSP Report-Only configurable via CSP_REPORT_ONLY)
+  app.use(
+    helmet({
+      frameguard: { action: 'sameorigin' },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      hsts: isProduction ? { maxAge: 31536000, includeSubDomains: true } : false,
+      contentSecurityPolicy: {
+        reportOnly: ENV.CSP_REPORT_ONLY,
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'", "'unsafe-inline'", 'https://checkout.razorpay.com'],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
+          connectSrc: ["'self'", 'https://api.razorpay.com', 'https://*.supabase.co'],
+          frameSrc: ["'self'", 'https://api.razorpay.com', 'https://checkout.razorpay.com', 'https://maps.google.com', 'https://www.google.com'],
+          ...(ENV.CSP_REPORT_ONLY ? { upgradeInsecureRequests: null } : {}),
+        },
+      },
+    })
+  );
 
-  // 3.5. CORS Integration (Permits live API access from Hostinger, Vercel, or custom domains)
+  // 3.5. Strict CORS Allowlist
   app.use((req, res, next) => {
     const origin = req.headers.origin;
-    if (origin) {
+    if (origin && isAllowedOrigin(origin)) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Access-Control-Allow-Credentials', 'true');
-    } else {
-      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Vary', 'Origin');
     }
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, X-Admin-Secret, X-Request-ID');
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      'Content-Type, Authorization, X-Requested-With, X-Admin-Secret, X-Admin-Password, X-Request-ID, X-CSRF-Token'
+    );
     if (req.method === 'OPTIONS') {
       return res.sendStatus(204);
     }
     next();
   });
 
+  // 3.6. Block sensitive files/paths from static or SPA fallthrough
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (!isProduction && (req.path.startsWith('/@fs/') || req.path.startsWith('/node_modules/.vite/'))) {
+      return next();
+    }
+    if (SENSITIVE_PATH_REGEX.test(req.path)) {
+      return res.status(404).json({ success: false, error: 'Not found' });
+    }
+    next();
+  });
+
+  // 3.7. CSRF protection for cookie-authenticated state-changing API requests
+  app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+    const csrfExempt = new Set([
+      '/razorpay-webhook',
+      '/admin/login',
+      '/student/login',
+      '/create-order',
+      '/verify-payment',
+      '/validate-coupon'
+    ]);
+    if (csrfExempt.has(req.path)) return next();
+
+    const hasAuthCookie = Boolean(req.cookies?.[ADMIN_COOKIE_NAME] || req.cookies?.[STUDENT_COOKIE_NAME]);
+    const authHeader = req.headers.authorization;
+    const bearerVal = authHeader?.startsWith('Bearer ') ? authHeader.substring(7).trim() : '';
+    const hasBearer = Boolean(bearerVal && bearerVal !== 'null' && bearerVal !== 'undefined');
+    if (!hasAuthCookie || hasBearer) return next();
+
+    const origin = req.headers.origin;
+    const hasCustomHeader = Boolean(req.headers['x-requested-with'] || req.headers['x-csrf-token']);
+    if ((origin && isAllowedOrigin(origin)) || hasCustomHeader) {
+      return next();
+    }
+
+    logSecurityEvent({ event: 'auth_403', req, details: { reason: 'csrf_validation_failed' } });
+    return res.status(403).json({ success: false, error: 'CSRF validation failed.' });
+  });
+
   // 4. Mount API router
   app.use('/api', apiRouter);
 
-  // 5. Health check endpoint (for Render / load balancers)
-  app.get('/health', (_req, res) => {
+  // 5. Health check endpoint (Rate Limited)
+  app.get('/health', publicRateLimiter, async (_req, res) => {
+    await hasSupabaseRbac();
+    const dbMode = SupabaseService.isAvailable() ? 'supabase' : 'local_fallback';
     res.json({
       status: 'healthy',
       mode: isProduction ? 'production' : 'development',
       supabase: SupabaseService.isAvailable() ? 'connected' : 'local_fallback',
+      dbMode,
+      rbacStorage: getRbacStorageMode(),
       razorpay: isConfiguredRazorpay ? (isLiveMode ? 'live' : 'test') : 'simulator',
       timestamp: new Date().toISOString()
     });
@@ -237,9 +321,6 @@ export async function startServer() {
 
     // Production Security Warning
     if (isProduction) {
-      if (process.env.ADMIN_PASSWORD === 'vgm_admin_2026') {
-        console.warn(`[SECURITY WARNING] Production running with default ADMIN_PASSWORD. Set a strong ADMIN_PASSWORD in Render environment!`);
-      }
       if (!isConfiguredRazorpay) {
         console.warn(`[PAYMENT WARNING] Production running with test placeholder Razorpay keys. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET!`);
       }

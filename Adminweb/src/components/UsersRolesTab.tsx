@@ -32,7 +32,7 @@ export interface StaffUser {
 }
 
 interface UsersRolesTabProps {
-  token: string;
+  token: string | null;
   getApiUrl: (path: string) => string;
 }
 
@@ -79,14 +79,23 @@ export const UsersRolesTab: React.FC<UsersRolesTabProps> = ({ token, getApiUrl }
   const [resetTarget, setResetTarget] = useState<StaffUser | null>(null);
   const [newPassword, setNewPassword] = useState('');
 
+  const getAuthHeaders = (extra: Record<string, string> = {}): Record<string, string> => ({
+    ...extra,
+    ...(token ? { Authorization: `Bearer ${token}` } : {})
+  });
+
   const fetchStaff = async () => {
     setLoading(true);
     setError(null);
     try {
       const [uRes, lRes] = await Promise.all([
-        fetch(getApiUrl('/api/admin/staff'), { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(getApiUrl('/api/admin/activity-logs'), { headers: { Authorization: `Bearer ${token}` } })
+        fetch(getApiUrl('/api/admin/staff'), { headers: getAuthHeaders(), credentials: 'include' }),
+        fetch(getApiUrl('/api/admin/activity-logs'), { headers: getAuthHeaders(), credentials: 'include' })
       ]);
+      if (uRes.status === 401) {
+        window.dispatchEvent(new Event('vgm_admin_unauthorized'));
+        return;
+      }
       const uData = await uRes.json();
       if (!uRes.ok) throw new Error(uData?.error || 'Failed to load staff users');
       setUsers(uData.users || []);
@@ -181,10 +190,11 @@ export const UsersRolesTab: React.FC<UsersRolesTabProps> = ({ token, getApiUrl }
 
       const res = await fetch(url, {
         method,
-        headers: {
+        credentials: 'include',
+        headers: getAuthHeaders({
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
         body: JSON.stringify(payload)
       });
       const data = await res.json();
@@ -207,10 +217,11 @@ export const UsersRolesTab: React.FC<UsersRolesTabProps> = ({ token, getApiUrl }
     try {
       const res = await fetch(getApiUrl(`/api/admin/staff/${u.id}`), {
         method: 'PUT',
-        headers: {
+        credentials: 'include',
+        headers: getAuthHeaders({
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
         body: JSON.stringify({ isActive: !u.isActive })
       });
       if (res.ok) fetchStaff();
@@ -226,10 +237,11 @@ export const UsersRolesTab: React.FC<UsersRolesTabProps> = ({ token, getApiUrl }
     try {
       const res = await fetch(getApiUrl(`/api/admin/staff/${resetTarget.id}`), {
         method: 'PUT',
-        headers: {
+        credentials: 'include',
+        headers: getAuthHeaders({
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+          'X-Requested-With': 'XMLHttpRequest'
+        }),
         body: JSON.stringify({ newPassword: newPassword.trim() })
       });
       if (res.ok) {
@@ -251,7 +263,8 @@ export const UsersRolesTab: React.FC<UsersRolesTabProps> = ({ token, getApiUrl }
     try {
       const res = await fetch(getApiUrl(`/api/admin/staff/${u.id}`), {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include',
+        headers: getAuthHeaders({ 'X-Requested-With': 'XMLHttpRequest' })
       });
       if (res.ok) fetchStaff();
       else alert('Failed to delete staff user');

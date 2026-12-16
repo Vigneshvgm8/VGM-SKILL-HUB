@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   X, 
@@ -13,7 +13,8 @@ import {
   Building2,
   FileText
 } from 'lucide-react';
-import { COURSES_CATALOG } from '../config/coursesData.js';
+import { COURSES_CATALOG, type CourseItem } from '../config/coursesData.js';
+import { getApiUrl } from '../config/api.js';
 
 interface SyllabusModalProps {
   isOpen: boolean;
@@ -26,32 +27,66 @@ export const SyllabusDownloadModal: React.FC<SyllabusModalProps> = ({
   onClose,
   defaultCourseSlug = 'ai-mobile-app'
 }) => {
+  const [courses, setCourses] = useState<CourseItem[]>(() => COURSES_CATALOG);
   const [selectedCourse, setSelectedCourse] = useState(defaultCourseSlug);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    fetch(getApiUrl('/api/courses'))
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.courses && Array.isArray(data.courses) && data.courses.length > 0) {
+          setCourses(data.courses);
+        }
+      })
+      .catch(() => {});
+  }, [isOpen]);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [college, setCollege] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const selectedCourseObj = courses.find((c) => c.slug === selectedCourse) || courses[0];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+
+    if (!fullName.trim()) {
+      setFormError('Please enter your full name.');
+      return;
+    }
+
+    const cleanPhone = phone.replace(/\D/g, '');
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      setFormError('Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setFormError('Please enter a valid email address.');
+      return;
+    }
+
     setIsLoading(true);
 
-    // Simulate saving lead and prepare download
+    // Prepare brochure download for the selected track
     setTimeout(() => {
       setIsLoading(false);
       setIsSubmitted(true);
 
-      // Auto trigger brochure download
       const link = document.createElement('a');
       link.href = '/assets/aistudio/AI-Powered_Mobile_App_Development_Internship_26822b03.pdf';
       link.download = `VGM_Skill_Hub_${selectedCourse}_2026_Syllabus.pdf`;
       link.target = '_blank';
+      link.rel = 'noopener noreferrer';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-    }, 600);
+    }, 400);
   };
 
   if (!isOpen) return null;
@@ -100,7 +135,7 @@ export const SyllabusDownloadModal: React.FC<SyllabusModalProps> = ({
                     onChange={(e) => setSelectedCourse(e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-[#F0F2F4] border border-black/10 rounded-xl text-xs sm:text-sm font-medium text-[#111111] focus:outline-none focus:border-[#1E9E54]"
                   >
-                    {COURSES_CATALOG.map((c) => (
+                    {courses.map((c) => (
                       <option key={c.slug} value={c.slug} className="bg-white text-[#111111]">
                         {c.title} ({c.duration})
                       </option>
@@ -180,6 +215,12 @@ export const SyllabusDownloadModal: React.FC<SyllabusModalProps> = ({
                   </div>
                 </div>
 
+                {formError && (
+                  <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
+                    {formError}
+                  </div>
+                )}
+
                 <div className="pt-2">
                   <button
                     type="submit"
@@ -219,7 +260,7 @@ export const SyllabusDownloadModal: React.FC<SyllabusModalProps> = ({
                     Syllabus Download Initiated!
                   </h4>
                   <p className="text-xs sm:text-sm text-[#666666] max-w-sm mx-auto leading-relaxed">
-                    Your PDF curriculum guide has started downloading. A copy has also been sent to your details ({phone || email}).
+                    Your 2026 curriculum brochure for <strong className="text-[#111111]">{selectedCourseObj?.title || selectedCourse}</strong> has started downloading.
                   </p>
                 </div>
 
@@ -232,12 +273,12 @@ export const SyllabusDownloadModal: React.FC<SyllabusModalProps> = ({
                     Speak directly with a Senior Technical Lead at our Saibaba Colony center in Coimbatore to discuss batch timings, scholarships, and project allocation.
                   </p>
                   <a
-                    href="https://wa.me/919345615913?text=Hi%20VGM%20Skill%20Hub,%20I%20just%20downloaded%20the%202026%20Syllabus%20and%20would%20like%20to%20schedule%20a%20free%20technical%20counseling%20session."
+                    href={`https://wa.me/919342615913?text=${encodeURIComponent(`Hi VGM Skill Hub, I just downloaded the 2026 Syllabus for ${selectedCourseObj?.title || selectedCourse} and would like to schedule a free technical counseling session.`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 font-bold text-[#1E9E54] hover:underline pt-1"
                   >
-                    <span>Connect on WhatsApp (+91 9345615913) &rarr;</span>
+                    <span>Connect on WhatsApp (+91 9342615913) &rarr;</span>
                   </a>
                 </div>
 

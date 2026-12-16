@@ -68,7 +68,7 @@ export const Navbar: React.FC = () => {
     // { label: 'AI Mobile', path: '/programme', liveDot: true },
     { label: 'Placements', path: '/placements', badge: '94.8%' },
     { label: 'Plans & Fees', path: '/plans' },
-    { label: 'Verify Certificate', path: '/student-portal' },
+    { label: 'Verify Certificate', path: '/verify-certificate' },
     { label: 'About', path: '/about' },
   ];
 

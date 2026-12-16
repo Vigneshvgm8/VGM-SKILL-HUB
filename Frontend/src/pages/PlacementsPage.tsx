@@ -73,15 +73,14 @@ export const PlacementsPage: React.FC = () => {
           </motion.div>
 
           {/* Stats Bar with Animated Counter */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto pt-8">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto pt-8">
             {[
               { value: PLACEMENT_STATS.placementRate, label: 'Placement Rate', color: 'text-[#1E9E54]' },
               { value: PLACEMENT_STATS.highestPackage, label: 'Highest Tech Package', color: 'text-[#D97706]' },
-              { value: PLACEMENT_STATS.averagePackage, label: 'Average Fresher CTC', color: 'text-[#111111]' },
               { value: PLACEMENT_STATS.totalAlumniPlaced, label: 'Graduates Placed', color: 'text-[#1E9E54]' },
             ].map((stat, idx) => (
-              <CinematicCard key={idx} className="p-5 text-center">
-                <span className={`text-4xl sm:text-5xl font-black block font-mono ${stat.color}`}>
+              <CinematicCard key={idx} className="p-5 text-center flex flex-col justify-center">
+                <span className={`text-3xl sm:text-4xl font-black block font-mono whitespace-nowrap ${stat.color}`}>
                   <AnimatedCounter value={stat.value} />
                 </span>
                 <span className="text-xs text-[#777777] font-mono mt-1 block uppercase tracking-wider">{stat.label}</span>
@@ -223,7 +222,7 @@ export const PlacementsPage: React.FC = () => {
                     <img
                       src={partner.logo}
                       alt={partner.name}
-                      className="h-7 w-auto max-w-[120px] object-contain opacity-60 hover:opacity-100 grayscale hover:grayscale-0 transition-all"
+                      className="h-7 w-auto max-w-[120px] object-contain opacity-100 grayscale-0 group-hover:scale-125 transition-transform duration-300"
                       loading="lazy"
                     />
                   ) : (
@@ -256,7 +255,7 @@ export const PlacementsPage: React.FC = () => {
                   <img
                     src={partner.logo}
                     alt={partner.name}
-                    className="h-7 max-w-[110px] w-auto object-contain opacity-60 group-hover:opacity-100 grayscale group-hover:grayscale-0 transition-all"
+                    className="h-7 max-w-[110px] w-auto object-contain opacity-100 grayscale-0 group-hover:scale-125 transition-transform duration-300"
                     loading="lazy"
                   />
                 ) : (
@@ -269,28 +268,6 @@ export const PlacementsPage: React.FC = () => {
               </motion.div>
             ))}
           </div>
-
-          {/* Recruiter / Partner Callout */}
-          <LusionRevealBlock variant="scale" className="bg-white rounded-2xl p-6 border border-black/5 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xs">
-            <div className="space-y-1 text-center sm:text-left">
-              <h3 className="text-base font-bold text-[#111111] font-heading">Are you a recruiter looking for pre-vetted junior engineers?</h3>
-              <p className="text-xs sm:text-sm text-[#666666] font-light">
-                Hire candidates trained on production Git workflows, clean code principles, and live project deliverables with zero hiring fee.
-              </p>
-            </div>
-            <LusionMagnetic strength={7}>
-              <a
-                href="mailto:intern@vgmsofttech.com?subject=Recruiter%20Hiring%20Inquiry%20-%20VGM%20Skill%20Hub"
-                className="lusion-cta-btn shrink-0"
-              >
-                <span className="cta-dot" />
-                <span className="cta-text">Hire From Us (Zero Placement Fee)</span>
-                <span className="cta-arrow">
-                  <ArrowRight className="w-4 h-4" />
-                </span>
-              </a>
-            </LusionMagnetic>
-          </LusionRevealBlock>
         </div>
       </motion.section>
 

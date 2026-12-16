@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
+import { ENV } from './env.js';
 
 export class AppError extends Error {
   public statusCode: number;
@@ -15,7 +16,7 @@ export class AppError extends Error {
 
 // Request ID attachment middleware
 export const attachRequestId = (req: Request, res: Response, next: NextFunction) => {
-  const reqId = `req_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`;
+  const reqId = crypto.randomUUID();
   (req as any).id = reqId;
   res.setHeader('X-Request-Id', reqId);
   next();
@@ -23,8 +24,7 @@ export const attachRequestId = (req: Request, res: Response, next: NextFunction)
 
 // Global error handling middleware (never leaks stack traces, paths, or raw DB errors to clients)
 export const apiErrorHandler = (err: any, req: Request, res: Response, _next: NextFunction) => {
-  const reqId = (req as any).id || `err_${Date.now()}`;
-  const isProd = process.env.NODE_ENV === 'production';
+  const reqId = (req as any).id || crypto.randomUUID();
 
   // Server-side logging: full details with stack trace & context
   console.error(`--------------------------------------------------`);
@@ -68,7 +68,7 @@ export const apiErrorHandler = (err: any, req: Request, res: Response, _next: Ne
   }
 
   // Generic sanitized response for all unhandled / internal / database errors
-  const safeMessage = isProd
+  const safeMessage = ENV.isProduction
     ? 'An unexpected error occurred while processing your request. Please try again later.'
     : (err.message || 'Internal Server Error');
 

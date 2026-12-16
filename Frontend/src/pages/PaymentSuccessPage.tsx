@@ -29,8 +29,13 @@ export const PaymentSuccessPage: React.FC = () => {
       return;
     }
 
-    fetch(getApiUrl(`/api/enrolment/${encodeURIComponent(enrolmentId)}`))
+    fetch(getApiUrl(`/api/enrolment/${encodeURIComponent(enrolmentId)}`), {
+      credentials: 'include'
+    })
       .then(res => {
+        if (res.status === 401 || res.status === 403) {
+          throw new Error('Your session has expired or you do not have access to this enrolment slip. Please sign in via the Student Portal.');
+        }
         if (!res.ok) throw new Error('Enrolment not found');
         return res.json();
       })
@@ -55,6 +60,40 @@ export const PaymentSuccessPage: React.FC = () => {
     return (
       <div className="min-h-screen bg-[#FFFFFF] flex items-center justify-center pt-36 sm:pt-40 md:pt-44 pb-16">
         <p className="text-sm text-[#555555]">Retrieving official enrolment particulars...</p>
+      </div>
+    );
+  }
+
+  if (error || !enrolment) {
+    return (
+      <div className="min-h-screen bg-[#FFFFFF] flex items-center justify-center pt-36 sm:pt-40 md:pt-44 pb-16 px-4 font-body">
+        <div className="max-w-md w-full bg-[#F7F8FA] border border-black/10 rounded-3xl p-8 text-center space-y-5 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto font-bold text-xl">
+            !
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-heading font-black text-[#111111]">
+              Enrolment Record Not Found
+            </h1>
+            <p className="text-xs sm:text-sm text-[#666666] leading-relaxed">
+              {error || 'We could not locate an enrolment record for this reference.'}
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <Link
+              to="/enrol"
+              className="w-full sm:w-auto px-5 py-2.5 bg-[#1E9E54] hover:bg-[#14723B] text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-colors"
+            >
+              Go to Enrolment
+            </Link>
+            <Link
+              to="/"
+              className="w-full sm:w-auto px-5 py-2.5 border border-black/10 bg-white hover:bg-black/5 text-[#111111] text-xs font-bold uppercase tracking-wider rounded-xl transition-colors"
+            >
+              Back to Home
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
@@ -155,7 +194,11 @@ export const PaymentSuccessPage: React.FC = () => {
           <div className="border-b border-black/10 pb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <img src="/assets/logo.png" alt="VGM Skill Hub" className="h-10 w-auto object-contain" />
+                <img
+                  src="/assets/logo.png"
+                  alt="VGM Skill Hub"
+                  className="h-10 w-auto object-contain transition-transform duration-300 ease-out hover:scale-110 cursor-pointer"
+                />
               </div>
               <p className="text-xs text-[#666666] mt-1.5">
                 Technical Training &amp; Industry Internships · Powered by VGM Soft Tech
@@ -191,7 +234,7 @@ export const PaymentSuccessPage: React.FC = () => {
               <p><strong className="text-[#111111]">Institution / College:</strong> {enrolment?.student?.college || 'N/A'}</p>
               <p><strong className="text-[#111111]">Degree &amp; Stream:</strong> {enrolment?.student?.degreeStream || 'Engineering'}</p>
               <p><strong className="text-[#111111]">Year of Study:</strong> {enrolment?.student?.yearOfStudy || 'Undergraduate'}</p>
-              <p><strong className="text-[#111111]">Campus Location:</strong> {enrolment?.student?.location || enrolment?.student?.city || 'Coimbatore'}</p>
+              <p><strong className="text-[#111111]">Campus Location:</strong> {enrolment?.student?.city || 'Coimbatore'}</p>
             </div>
 
             {/* Course & Internship Details */}

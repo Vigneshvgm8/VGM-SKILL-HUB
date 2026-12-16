@@ -1,19 +1,30 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import path from 'path';
 import { DB } from './db.js';
 import {
   ADMIN_MENUS,
   RbacLeadsDB,
-  sanitizeCsvCell
+  sanitizeCsvCell,
+  hasSupabaseRbac,
+  getRbacStorageMode
 } from './rbacLeadsDb.js';
+import { SupabaseService } from './supabase.js';
 import {
   requireAdmin,
   requireSuperAdmin,
   requireMenuPermission
 } from './auth.js';
+import { adminRateLimiter } from './rateLimiter.js';
+import { logSecurityEvent } from './securityLogger.js';
 import {
   validateBody,
+  validateQuery,
+  validateParams,
+  idParamSchema,
+  leadsQuerySchema,
+  leadsSettingsUpdateSchema,
+  leadsPreviewBodySchema,
   staffCreateSchema,
   staffUpdateSchema,
   leadImportConfirmSchema,
@@ -28,39 +39,72 @@ import {
 
 export const rbacLeadsRouter = Router();
 
+// Apply admin rate limiter to all RBAC & Leads admin routes
+rbacLeadsRouter.use('/admin', adminRateLimiter);
+
 const leadUploadMiddleware = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB max
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 }, // 10 MB max, 1 file
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname || '').toLowerCase();
-    const allowed = ['.xlsx', '.xls', '.csv', '.pdf'];
+    if (ext === '.xls') {
+      return cb(new Error('Legacy .xls format is not supported. Please convert and upload .xlsx or .csv.'));
+    }
+    const allowed = ['.xlsx', '.csv', '.pdf'];
     if (!allowed.includes(ext)) {
-      return cb(new Error('Unsupported file type. Allowed: .xlsx, .xls, .csv, .pdf'));
+      return cb(new Error('Unsupported file type. Allowed: .xlsx, .csv, .pdf'));
     }
     cb(null, true);
   }
 });
 
 // ── 1. Current Authenticated Admin/Staff Profile & Permissions ────────────────
-rbacLeadsRouter.get('/admin/me', requireAdmin, (req: Request, res: Response) => {
+rbacLeadsRouter.get('/admin/me', requireAdmin, async (req: Request, res: Response) => {
+  await hasSupabaseRbac();
   res.json({
     success: true,
     user: req.adminUser,
-    menus: ADMIN_MENUS
+    menus: ADMIN_MENUS,
+    rbacStorage: getRbacStorageMode(),
+    dbMode: SupabaseService.isAvailable() ? 'supabase' : 'local_fallback'
   });
 });
 
-// ── 2. Users & Roles (Super Admin Only) ───────────────────────────────────────
-rbacLeadsRouter.get('/admin/staff', requireSuperAdmin, async (_req: Request, res: Response) => {
+// ── 1b. Migrate Local RBAC & Leads Store -> Supabase (Super Admin Only) ──────
+rbacLeadsRouter.post('/admin/rbac/sync-to-supabase', requireSuperAdmin, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const users = await RbacLeadsDB.listUsers();
-    res.json({ success: true, users, menus: ADMIN_MENUS });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err?.message || 'Failed to load staff users.' });
+    const result = await RbacLeadsDB.syncLocalStoreToSupabase();
+    if (!result.ok) {
+      return res.status(400).json({ success: false, error: result.error });
+    }
+
+    logSecurityEvent({
+      event: 'admin_mutation',
+      req,
+      actorId: req.adminUser?.userId,
+      actorName: req.adminUser?.name,
+      actorRole: req.adminUser?.role,
+      targetType: 'rbac_sync',
+      details: result.summary
+    });
+
+    res.json({ success: true, summary: result.summary });
+  } catch (err) {
+    next(err);
   }
 });
 
-rbacLeadsRouter.post('/admin/staff', requireSuperAdmin, validateBody(staffCreateSchema), async (req: Request, res: Response) => {
+// ── 2. Users & Roles (Super Admin Only) ───────────────────────────────────────
+rbacLeadsRouter.get('/admin/staff', requireSuperAdmin, async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const users = await RbacLeadsDB.listUsers();
+    res.json({ success: true, users, menus: ADMIN_MENUS });
+  } catch (err) {
+    next(err);
+  }
+});
+
+rbacLeadsRouter.post('/admin/staff', requireSuperAdmin, validateBody(staffCreateSchema), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const existing = await RbacLeadsDB.getUserByEmail(req.body.email);
     if (existing) {
@@ -83,13 +127,24 @@ rbacLeadsRouter.post('/admin/staff', requireSuperAdmin, validateBody(staffCreate
       details: { email: created.email, name: created.name }
     });
 
+    logSecurityEvent({
+      event: 'admin_mutation',
+      req,
+      actorId: req.adminUser?.userId,
+      actorName: req.adminUser?.name,
+      actorRole: req.adminUser?.role,
+      targetType: 'admin_user',
+      targetId: created.id,
+      details: { action: 'staff_created', email: created.email }
+    });
+
     res.status(201).json({ success: true, user: created });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err?.message || 'Failed to create staff user.' });
+  } catch (err) {
+    next(err);
   }
 });
 
-rbacLeadsRouter.put('/admin/staff/:id', requireSuperAdmin, validateBody(staffUpdateSchema), async (req: Request, res: Response) => {
+rbacLeadsRouter.put('/admin/staff/:id', requireSuperAdmin, validateParams(idParamSchema), validateBody(staffUpdateSchema), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const updated = await RbacLeadsDB.updateStaffUser(req.params.id, req.body);
     if (!updated) {
@@ -110,13 +165,26 @@ rbacLeadsRouter.put('/admin/staff/:id', requireSuperAdmin, validateBody(staffUpd
       }
     });
 
+    if (req.body.newPassword) {
+      logSecurityEvent({
+        event: 'password_changed',
+        req,
+        actorId: req.adminUser?.userId,
+        actorName: req.adminUser?.name,
+        actorRole: req.adminUser?.role,
+        targetType: 'admin_user',
+        targetId: updated.id,
+        details: { targetEmail: updated.email }
+      });
+    }
+
     res.json({ success: true, user: updated });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err?.message || 'Failed to update staff user.' });
+  } catch (err) {
+    next(err);
   }
 });
 
-rbacLeadsRouter.delete('/admin/staff/:id', requireSuperAdmin, async (req: Request, res: Response) => {
+rbacLeadsRouter.delete('/admin/staff/:id', requireSuperAdmin, validateParams(idParamSchema), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const target = await RbacLeadsDB.getUserById(req.params.id);
     if (!target) {
@@ -133,17 +201,17 @@ rbacLeadsRouter.delete('/admin/staff/:id', requireSuperAdmin, async (req: Reques
       details: { email: target.email, name: target.name }
     });
     res.json({ success: true });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err?.message || 'Failed to delete staff user.' });
+  } catch (err) {
+    next(err);
   }
 });
 
-rbacLeadsRouter.get('/admin/activity-logs', requireSuperAdmin, async (_req: Request, res: Response) => {
+rbacLeadsRouter.get('/admin/activity-logs', requireSuperAdmin, async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const logs = await RbacLeadsDB.getActivityLogs(100);
     res.json({ success: true, logs });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: 'Failed to load activity logs.' });
+  } catch (err) {
+    next(err);
   }
 });
 
@@ -152,19 +220,28 @@ rbacLeadsRouter.get('/admin/leads/settings', requireMenuPermission('leads', 'vie
   res.json({ success: true, settings: RbacLeadsDB.getLeadSettings() });
 });
 
-rbacLeadsRouter.put('/admin/leads/settings', requireSuperAdmin, (req: Request, res: Response) => {
+rbacLeadsRouter.put('/admin/leads/settings', requireSuperAdmin, validateBody(leadsSettingsUpdateSchema), (req: Request, res: Response) => {
   const settings = RbacLeadsDB.updateLeadSettings({
-    requireLeadAssignment: Boolean(req.body?.requireLeadAssignment)
+    requireLeadAssignment: req.body.requireLeadAssignment
+  });
+  logSecurityEvent({
+    event: 'admin_mutation',
+    req,
+    actorId: req.adminUser?.userId,
+    actorName: req.adminUser?.name,
+    actorRole: req.adminUser?.role,
+    targetType: 'lead_settings',
+    details: { requireLeadAssignment: settings.requireLeadAssignment }
   });
   res.json({ success: true, settings });
 });
 
-rbacLeadsRouter.get('/admin/leads/uploads', requireSuperAdmin, async (_req: Request, res: Response) => {
+rbacLeadsRouter.get('/admin/leads/uploads', requireSuperAdmin, async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const uploads = await RbacLeadsDB.getLeadUploads();
     res.json({ success: true, uploads });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: 'Failed to load upload history.' });
+  } catch (err) {
+    next(err);
   }
 });
 
@@ -172,7 +249,7 @@ rbacLeadsRouter.get('/admin/leads/uploads', requireSuperAdmin, async (_req: Requ
 rbacLeadsRouter.post(
   '/admin/leads/preview',
   requireSuperAdmin,
-  (req: Request, res: Response, next) => {
+  (req: Request, res: Response, next: NextFunction) => {
     leadUploadMiddleware.single('file')(req, res, (err: any) => {
       if (err) {
         return res.status(400).json({ success: false, error: err.message || 'File upload failed.' });
@@ -180,6 +257,7 @@ rbacLeadsRouter.post(
       next();
     });
   },
+  validateBody(leadsPreviewBodySchema),
   async (req: Request, res: Response) => {
     try {
       const source = String(req.body?.source || '').trim();
@@ -200,7 +278,7 @@ rbacLeadsRouter.post(
       }
 
       if (!req.file) {
-        return res.status(400).json({ success: false, error: 'Please select a file (.xlsx, .xls, .csv, or .pdf).' });
+        return res.status(400).json({ success: false, error: 'Please select a file (.xlsx, .csv, or .pdf).' });
       }
 
       const ext = path.extname(req.file.originalname).toLowerCase();
@@ -208,17 +286,17 @@ rbacLeadsRouter.post(
         const parsed = await parsePdfBuffer(req.file.buffer);
         return res.json({
           success: true,
-          fileName: req.file.originalname,
+          fileName: path.basename(req.file.originalname),
           source: 'pdf',
           ...parsed,
           totalRows: parsed.rows.length
         });
       }
 
-      const parsed = parseSpreadsheetBuffer(req.file.buffer);
+      const parsed = await parseSpreadsheetBuffer(req.file.buffer, ext);
       return res.json({
         success: true,
-        fileName: req.file.originalname,
+        fileName: path.basename(req.file.originalname),
         source: 'excel',
         ...parsed,
         totalRows: parsed.rows.length
@@ -234,7 +312,7 @@ rbacLeadsRouter.post(
   '/admin/leads/import',
   requireSuperAdmin,
   validateBody(leadImportConfirmSchema),
-  async (req: Request, res: Response) => {
+  async (req: Request, res: Response, next: NextFunction) => {
     try {
       const sanitizedRows = req.body.rows.map((r: any) => ({
         name: sanitizeCsvCell(r.name),
@@ -264,14 +342,14 @@ rbacLeadsRouter.post(
       });
 
       res.json({ success: true, ...result });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: err?.message || 'Failed to import leads.' });
+    } catch (err) {
+      next(err);
     }
   }
 );
 
 // ── 6. Get Leads (Tab 1 / Tab 2 / Tab 3) ─────────────────────────────────────
-rbacLeadsRouter.get('/admin/leads', requireMenuPermission('leads', 'view'), async (req: Request, res: Response) => {
+rbacLeadsRouter.get('/admin/leads', requireMenuPermission('leads', 'view'), validateQuery(leadsQuerySchema), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const tab = String(req.query.tab || 'new').toLowerCase();
     const search = String(req.query.search || '').trim().toLowerCase();
@@ -286,7 +364,6 @@ rbacLeadsRouter.get('/admin/leads', requireMenuPermission('leads', 'view'), asyn
     const isSuperAdmin = user.role === 'super_admin';
     const enrolments = DB.getEnrolments();
 
-    // Fallback auto-match check when Tab 2 or Tab 3 loads
     if (tab === 'contacted' || tab === 'converted') {
       await RbacLeadsDB.syncAllContactedLeadsWithEnrolments(enrolments);
     }
@@ -294,7 +371,6 @@ rbacLeadsRouter.get('/admin/leads', requireMenuPermission('leads', 'view'), asyn
     const allLeads = await RbacLeadsDB.getAllLeads();
     const settings = RbacLeadsDB.getLeadSettings();
 
-    // Compute conversion summary stats (for Tab 3)
     const myOrFilteredLeads = allLeads.filter(l => {
       if (!isSuperAdmin) return l.contactedBy === user.userId;
       if (staffFilter !== 'all') return l.contactedBy === staffFilter;
@@ -304,7 +380,6 @@ rbacLeadsRouter.get('/admin/leads', requireMenuPermission('leads', 'view'), asyn
     const totalConverted = myOrFilteredLeads.filter(l => l.status === 'converted').length;
     const conversionRate = totalContacted > 0 ? Math.round((totalConverted / totalContacted) * 1000) / 10 : 0;
 
-    // Filter by tab & role visibility
     let filtered = allLeads.filter(l => {
       if (tab === 'new') {
         if (l.status !== 'new') return false;
@@ -368,7 +443,6 @@ rbacLeadsRouter.get('/admin/leads', requireMenuPermission('leads', 'view'), asyn
     const safePage = Math.min(page, totalPages);
     const paginated = filtered.slice((safePage - 1) * limit, safePage * limit);
 
-    // Attach notes & student enrolment info
     const notes = await RbacLeadsDB.getNotesByLeadIds(paginated.map(l => l.id));
     const notesByLead = new Map<string, typeof notes>();
     for (const n of notes) {
@@ -407,7 +481,6 @@ rbacLeadsRouter.get('/admin/leads', requireMenuPermission('leads', 'view'), asyn
       };
     });
 
-    // Counts per tab for badges
     const counts = {
       new: allLeads.filter(l => l.status === 'new' && (isSuperAdmin || !settings.requireLeadAssignment || l.assignedTo === user.userId)).length,
       contacted: allLeads.filter(l => l.status === 'contacted' && (isSuperAdmin || l.contactedBy === user.userId)).length,
@@ -422,8 +495,8 @@ rbacLeadsRouter.get('/admin/leads', requireMenuPermission('leads', 'view'), asyn
       summary: { totalContacted, totalConverted, conversionRate },
       settings
     });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err?.message || 'Failed to load leads.' });
+  } catch (err) {
+    next(err);
   }
 });
 
@@ -431,8 +504,9 @@ rbacLeadsRouter.get('/admin/leads', requireMenuPermission('leads', 'view'), asyn
 rbacLeadsRouter.post(
   '/admin/leads/:id/contact',
   requireMenuPermission('leads', 'edit'),
+  validateParams(idParamSchema),
   validateBody(leadContactSchema),
-  async (req: Request, res: Response) => {
+  async (req: Request, res: Response, next: NextFunction) => {
     try {
       const user = req.adminUser!;
       const result = await RbacLeadsDB.contactLead({
@@ -460,8 +534,8 @@ rbacLeadsRouter.post(
       });
 
       res.json({ success: true, lead: result.lead, note: result.note });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: err?.message || 'Failed to mark lead contacted.' });
+    } catch (err) {
+      next(err);
     }
   }
 );
@@ -470,8 +544,9 @@ rbacLeadsRouter.post(
 rbacLeadsRouter.post(
   '/admin/leads/:id/notes',
   requireMenuPermission('leads', 'edit'),
+  validateParams(idParamSchema),
   validateBody(leadNoteCreateSchema),
-  async (req: Request, res: Response) => {
+  async (req: Request, res: Response, next: NextFunction) => {
     try {
       const user = req.adminUser!;
       const result = await RbacLeadsDB.addLeadNote({
@@ -499,8 +574,8 @@ rbacLeadsRouter.post(
       });
 
       res.json({ success: true, note: result.note });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: err?.message || 'Failed to add note.' });
+    } catch (err) {
+      next(err);
     }
   }
 );

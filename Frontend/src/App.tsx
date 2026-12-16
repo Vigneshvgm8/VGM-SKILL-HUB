@@ -22,6 +22,7 @@ import { PaymentSuccessPage } from './pages/PaymentSuccessPage.js';
 import { PaymentFailedPage } from './pages/PaymentFailedPage.js';
 import { AdminRedirectPage } from './pages/AdminRedirectPage.js';
 import { StudentPortalPage } from './pages/StudentPortalPage.js';
+import { NotFoundPage } from './pages/NotFoundPage.js';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -69,6 +70,7 @@ function AnimatedRoutes() {
           <Route path="/terms" element={<PoliciesPage />} />
           <Route path="/privacy" element={<PoliciesPage />} />
           <Route path="/refund" element={<PoliciesPage />} />
+          <Route path="/policies" element={<PoliciesPage />} />
           
           {/* Payment Outcomes */}
           <Route path="/payment/success" element={<PaymentSuccessPage />} />
@@ -83,7 +85,7 @@ function AnimatedRoutes() {
           <Route path="/admin" element={<AdminRedirectPage />} />
           
           {/* Fallback */}
-          <Route path="*" element={<HomePage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </motion.div>
     </AnimatePresence>

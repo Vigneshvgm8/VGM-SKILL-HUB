@@ -61,7 +61,7 @@ export const Mailer = {
             <li>Keep this email and Enrolment ID for all future communications.</li>
           </ol>
 
-          <p style="margin-top: 24px;">For any queries, reach us at <a href="mailto:intern@vgmsofttech.com" style="color: #1E7A46;">intern@vgmsofttech.com</a> or WhatsApp <a href="https://wa.me/919345615913" style="color: #1E7A46;">+91 9345615913</a>.</p>
+          <p style="margin-top: 24px;">For any queries, reach us at <a href="mailto:intern@vgmsofttech.com" style="color: #1E7A46;">intern@vgmsofttech.com</a> or WhatsApp <a href="https://wa.me/919342615913" style="color: #1E7A46;">+91 9342615913</a>.</p>
           <p style="margin-top: 24px; color: #6b7280; font-size: 13px;">VGM Soft Tech, Saibaba Colony, Coimbatore, Tamil Nadu, India.</p>
         </div>
       </div>

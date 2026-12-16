@@ -31,19 +31,14 @@ class AdminErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryStat
       return (
         <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] p-6 text-center font-sans">
           <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-slate-200 shadow-xl space-y-5">
-            <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-2xl font-bold">
-              ✓
+            <div className="w-14 h-14 rounded-full bg-red-100 text-red-700 flex items-center justify-center mx-auto text-2xl font-bold">
+              !
             </div>
             <div className="space-y-2">
-              <h2 className="text-xl font-black text-slate-900 tracking-tight">VGM Admin Portal</h2>
+              <h2 className="text-xl font-black text-slate-900 tracking-tight">Something went wrong</h2>
               <p className="text-xs text-slate-500 leading-relaxed">
-                The administration portal initialized. If an element requires refreshing, please click below.
+                An unexpected error occurred in the VGM Admin Portal. Please reload the page to try again.
               </p>
-              {this.state.error?.message && (
-                <div className="text-[11px] font-mono text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-200 text-left overflow-x-auto">
-                  {this.state.error.message}
-                </div>
-              )}
             </div>
             <button
               onClick={() => window.location.reload()}

@@ -77,6 +77,7 @@ export const EnrolPage: React.FC = () => {
   // Dynamic Course Selection
   const initialCourseSlug = searchParams.get('course') || 'ai-mobile-app';
   const [coursesList, setCoursesList] = useState<CourseItem[]>(() => COURSES_CATALOG);
+  const [coursesLoaded, setCoursesLoaded] = useState<boolean>(false);
   const [selectedCourseSlug, setSelectedCourseSlug] = useState<string>(initialCourseSlug);
   const [livePlans, setLivePlans] = useState<Record<string, PlanInfo>>(PROGRAM_PLANS);
 
@@ -92,7 +93,8 @@ export const EnrolPage: React.FC = () => {
           setCoursesList(data.courses);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setCoursesLoaded(true));
 
     fetch(getApiUrl('/api/plans'))
       .then(res => res.json())
@@ -101,7 +103,8 @@ export const EnrolPage: React.FC = () => {
           setLivePlans(data.plans);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setCoursesLoaded(true));
   }, []);
 
   // Check enrolment capacity whenever the selected course changes
@@ -265,7 +268,11 @@ export const EnrolPage: React.FC = () => {
     try {
       const res = await fetch(getApiUrl('/api/validate-coupon'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
         body: JSON.stringify({ code, planId: selectedPlanId, fee: selectedPlan.fee })
       });
       const data = await res.json();
@@ -378,7 +385,11 @@ export const EnrolPage: React.FC = () => {
 
       const res = await fetch(getApiUrl('/api/create-order'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
         body: JSON.stringify(orderPayload)
       });
 
@@ -422,7 +433,11 @@ export const EnrolPage: React.FC = () => {
 
       const verifyRes = await fetch(getApiUrl('/api/verify-payment'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
         body: JSON.stringify({
           razorpay_order_id: simulatedOrderModal.orderId,
           razorpay_payment_id: fakePaymentId,
@@ -462,7 +477,7 @@ export const EnrolPage: React.FC = () => {
         />
         <LusionMaskLine delay={0.1}>
           <p className="text-sm text-[#555555] mt-1 font-light">
-            Direct 3-step registration. Secure your seat in the 2026 cohort with instant online payment.
+            Direct 3-step registration. Submit your application to reserve your seat in the 2026 cohort and complete onboarding with our admissions team.
           </p>
         </LusionMaskLine>
         <LusionCrosshairRow count={4} className="pt-4" />
@@ -529,6 +544,14 @@ export const EnrolPage: React.FC = () => {
             </div>
 
             {/* Selectable Plan Cards */}
+            {!coursesLoaded ? (
+              <div className="max-w-md rounded-2xl border border-black/10 bg-[#F7F8FA] p-6 space-y-3 animate-pulse">
+                <div className="h-3 w-20 bg-black/10 rounded" />
+                <div className="h-6 w-56 bg-black/10 rounded" />
+                <div className="h-8 w-28 bg-[#1E9E54]/20 rounded" />
+                <div className="h-3 w-full bg-black/5 rounded" />
+              </div>
+            ) : (
             <div className={`grid grid-cols-1 gap-4 ${Object.values(coursePlans).length === 1 ? 'md:grid-cols-1 max-w-md' : 'md:grid-cols-3'}`}>
               {Object.values(coursePlans).map((p) => {
                 const isSelected = selectedPlanId === p.id;
@@ -577,6 +600,7 @@ export const EnrolPage: React.FC = () => {
                 );
               })}
             </div>
+            )}
 
             {/* Batch Preference Dropdown */}
             <div className="space-y-2">

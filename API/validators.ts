@@ -23,14 +23,14 @@ export const createOrderSchema = z.object({
     yearOfStudy: z.string().trim().max(50).optional().nullable().default('Undergraduate'),
     languages: z.array(z.string().max(40)).max(15).optional().default([]),
     referralSource: z.string().trim().max(50).optional().nullable().default('Direct')
-  }),
+  }).strict(),
   assessment: z.object({
     score: z.number().min(0).max(100).optional().default(0),
     total: z.number().min(0).max(100).optional().default(0),
     answers: z.record(z.string(), z.number()).optional().default({}),
     completedAt: z.string().max(60).optional().nullable().default('')
-  }).optional().nullable()
-});
+  }).strict().optional().nullable()
+}).strict();
 
 // ── 2. Verify Payment Schema ──
 export const verifyPaymentSchema = z.object({
@@ -38,39 +38,39 @@ export const verifyPaymentSchema = z.object({
   razorpay_payment_id: z.string().min(5).max(100),
   razorpay_signature: z.string().max(128).optional(),
   enrolmentId: z.string().min(3).max(100).optional()
-});
+}).strict();
 
 // ── 3. Validate Coupon Schema ──
 export const validateCouponSchema = z.object({
   code: z.string().trim().min(2, 'Coupon code must be at least 2 characters').max(30).regex(/^[A-Za-z0-9_-]+$/, 'Coupon must be alphanumeric'),
   planId: z.string().max(50).optional(),
   fee: z.number().positive().max(500000).optional()
-});
+}).strict();
 
 // ── 4. Admin Login Schema ──
 export const adminLoginSchema = z.object({
   password: z.string().min(4, 'Password required').max(128)
-});
+}).strict();
 
 // ── 5. Student Login Schema ──
 export const studentLoginSchema = z.object({
   enrolmentId: z.string().trim().min(3).max(60),
   credential: z.string().trim().max(120).optional().nullable()
-});
+}).strict();
 
 // ── 6. Student Progress Schema ──
 export const studentProgressSchema = z.object({
   enrolmentId: z.string().trim().min(3).max(60),
   completedWeeks: z.array(z.number().int().min(1).max(52)).max(52)
-});
+}).strict();
 
 // ── 7. Project Submission Schema ──
 export const projectSubmitSchema = z.object({
   enrolmentId: z.string().trim().min(3).max(60),
-  githubUrl: z.string().trim().url('Invalid GitHub URL').refine(url => url.includes('github.com'), 'Must be a valid GitHub repository URL'),
-  liveUrl: z.string().trim().url('Invalid live deployment URL').optional().or(z.literal('')),
+  githubUrl: z.string().trim().url('Invalid GitHub URL').refine(url => url.startsWith('https://github.com/'), 'Must be a valid https://github.com/ repository URL'),
+  liveUrl: z.string().trim().url('Invalid live deployment URL').refine(url => /^https?:\/\//i.test(url), 'Must be an http/https URL').optional().or(z.literal('')),
   notes: z.string().trim().max(1000, 'Notes cannot exceed 1000 characters').optional()
-});
+}).strict();
 
 // ── 8. Coupon Create/Update Schemas ──
 export const couponCreateSchema = z.object({
@@ -80,7 +80,7 @@ export const couponCreateSchema = z.object({
   expiresAt: z.string().datetime({ message: 'expiresAt must be a valid ISO 8601 date string' }).or(z.string().min(10).max(40)),
   usageLimit: z.number().int().positive().max(100000).default(100),
   description: z.string().max(255).optional().default('')
-}).refine(data => {
+}).strict().refine(data => {
   if (data.discountType === 'percentage' && data.discountValue > 100) {
     return false;
   }
@@ -95,9 +95,15 @@ export const couponUpdateSchema = z.object({
   usageLimit: z.number().int().positive().optional(),
   isActive: z.boolean().optional(),
   description: z.string().max(255).optional()
-});
+}).strict();
 
-// ── 9. Course Create/Update Schemas ──
+// ── 9. Course Create/Update/Bulk-Delete Schemas ──
+const tierPricingSchema = z.object({
+  explorer: z.object({ months: z.number().optional().default(1), weeks: z.number().int().positive().optional(), fee: z.number().positive(), label: z.string().trim().min(1).max(60).optional().default('1 Month') }).strict(),
+  builder: z.object({ months: z.number().optional().default(2), weeks: z.number().int().positive().optional(), fee: z.number().positive(), label: z.string().trim().min(1).max(60).optional().default('2 Months') }).strict(),
+  professional: z.object({ months: z.number().optional().default(3), weeks: z.number().int().positive().optional(), fee: z.number().positive(), label: z.string().trim().min(1).max(60).optional().default('3 Months') }).strict()
+}).strict();
+
 export const courseCreateSchema = z.object({
   id: z.string().min(2).max(64).regex(/^[a-z0-9-]+$/i).optional(),
   slug: z.string().min(2).max(64).regex(/^[a-z0-9-]+$/i),
@@ -112,18 +118,58 @@ export const courseCreateSchema = z.object({
   durationWeeks: z.number().int().positive().optional().default(12),
   startingFee: z.number().int().positive().max(500000),
   startingFeeFormatted: z.string().optional(),
-  tierPricing: z.object({
-    explorer: z.object({ months: z.number().optional().default(1), weeks: z.number().int().positive().optional(), fee: z.number().positive(), label: z.string().trim().min(1).max(60).optional().default('1 Month') }),
-    builder: z.object({ months: z.number().optional().default(2), weeks: z.number().int().positive().optional(), fee: z.number().positive(), label: z.string().trim().min(1).max(60).optional().default('2 Months') }),
-    professional: z.object({ months: z.number().optional().default(3), weeks: z.number().int().positive().optional(), fee: z.number().positive(), label: z.string().trim().min(1).max(60).optional().default('3 Months') })
-  }).optional(),
+  tierPricing: tierPricingSchema.optional(),
+  tierPricingEnabled: z.boolean().optional(),
   nextBatch: z.string().min(2).max(100).optional().default('15th December 2026'),
   mode: z.string().optional().default('Hybrid (Coimbatore Campus + Online Live)'),
   thumbnail: z.string().max(1500000).optional().nullable(),
   status: z.enum(['enrolling', 'upcoming', 'waitlist']).optional().default('enrolling'),
+  featured: z.boolean().optional(),
   tools: z.array(z.string().max(60)).optional().default([]),
-  highlights: z.array(z.string().max(255)).optional().default([])
-});
+  highlights: z.array(z.string().max(255)).optional().default([]),
+  careerRoles: z.array(z.string().max(120)).optional(),
+  averagePackage: z.string().max(64).optional(),
+  highestPackage: z.string().max(64).optional(),
+  prerequisites: z.string().max(500).optional(),
+  targetAudience: z.array(z.string().max(255)).optional(),
+  curriculum: z.array(z.any()).optional(),
+  plans: z.record(z.string(), z.any()).optional(),
+  faqs: z.array(z.any()).optional()
+}).strict();
+
+export const courseUpdateSchema = courseCreateSchema.partial().strict();
+
+export const courseBulkDeleteSchema = z.object({
+  ids: z.array(z.string().trim().min(1).max(64)).min(1, 'No course IDs provided').max(100)
+}).strict();
+
+// ── 9b. Plan & Admin Settings Schemas ──
+export const planUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  duration: z.string().trim().min(1).max(60).optional(),
+  durationMonths: z.number().int().positive().max(36).optional(),
+  weeksTotal: z.number().int().positive().max(156).optional(),
+  fee: z.number().nonnegative().max(500000).optional(),
+  feeFormatted: z.string().trim().max(40).optional(),
+  recommended: z.boolean().optional(),
+  outcome: z.string().trim().max(500).optional(),
+  certificateType: z.string().trim().max(150).optional(),
+  liveProjectRole: z.string().trim().max(500).optional(),
+  features: z.array(z.string().trim().max(255)).max(30).optional()
+}).strict();
+
+export const adminSettingsUpdateSchema = z.object({
+  enrolmentLimit: z.number().int().min(1).max(10000)
+}).strict();
+
+export const leadsSettingsUpdateSchema = z.object({
+  requireLeadAssignment: z.boolean()
+}).strict();
+
+export const leadsPreviewBodySchema = z.object({
+  source: z.enum(['excel', 'pdf', 'google_form', '']).optional(),
+  googleSheetUrl: z.string().trim().max(500).optional()
+}).strict();
 
 // ── 10. Certificate Create/Update Schemas ──
 export const certificateCreateSchema = z.object({
@@ -140,7 +186,7 @@ export const certificateCreateSchema = z.object({
   skills: z.array(z.string().max(50)).default([]),
   authorizedSignatory: z.string().trim().max(150).default('Director of Academic Engineering, VGM Soft Tech'),
   verificationStatus: z.enum(['verified', 'revoked']).default('verified')
-});
+}).strict();
 
 export const certificateUpdateSchema = z.object({
   studentName: z.string().trim().min(2).max(100).optional(),
@@ -153,7 +199,7 @@ export const certificateUpdateSchema = z.object({
   authorizedSignatory: z.string().trim().max(150).optional(),
   projectTitle: z.string().trim().max(255).optional(),
   skills: z.array(z.string().max(50)).optional()
-});
+}).strict();
 
 // ── 11. Project Review Schema ──
 export const projectReviewSchema = z.object({
@@ -161,18 +207,18 @@ export const projectReviewSchema = z.object({
   feedback: z.string().trim().min(2, 'Feedback required').max(2000),
   score: z.number().min(0).max(100).optional(),
   reviewerName: z.string().trim().max(100).optional().default('Senior Staff Engineer')
-});
+}).strict();
 
 // ── 12. Enrolment Status Update Schema ──
 export const enrolmentStatusSchema = z.object({
   status: z.enum(['paid', 'pending', 'failed'])
-});
+}).strict();
 
 // ── 13. Staff & RBAC Schemas ──
 export const staffLoginSchema = z.object({
   email: z.string().trim().email('Valid email required').optional(),
   password: z.string().min(1, 'Password is required').max(128)
-});
+}).strict();
 
 export const staffPermissionItemSchema = z.object({
   menuKey: z.enum(['enrolments', 'courses', 'plans', 'certificates', 'projects', 'coupons', 'leads']),
@@ -180,7 +226,7 @@ export const staffPermissionItemSchema = z.object({
   canCreate: z.boolean().default(false),
   canEdit: z.boolean().default(false),
   canDelete: z.boolean().default(false)
-});
+}).strict();
 
 export const staffCreateSchema = z.object({
   name: z.string().trim().min(2, 'Name is required').max(100),
@@ -189,7 +235,7 @@ export const staffCreateSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters').max(128),
   isActive: z.boolean().optional().default(true),
   permissions: z.array(staffPermissionItemSchema).default([])
-});
+}).strict();
 
 export const staffUpdateSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
@@ -198,7 +244,7 @@ export const staffUpdateSchema = z.object({
   isActive: z.boolean().optional(),
   newPassword: z.string().min(6, 'Password must be at least 6 characters').max(128).optional(),
   permissions: z.array(staffPermissionItemSchema).optional()
-});
+}).strict();
 
 // ── 14. Leads Management Schemas ──
 export const leadImportRowSchema = z.object({
@@ -208,27 +254,60 @@ export const leadImportRowSchema = z.object({
   courseInterest: z.string().max(150).optional().default(''),
   city: z.string().max(100).optional().default(''),
   assignedTo: z.string().max(80).nullable().optional()
-});
+}).strict();
 
 export const leadImportConfirmSchema = z.object({
   fileName: z.string().trim().min(1).max(255),
   source: z.enum(['excel', 'pdf', 'google_form']),
   rows: z.array(leadImportRowSchema).min(1, 'At least one row is required').max(5000)
-});
+}).strict();
 
 export const leadContactSchema = z.object({
   note: z.string().trim().min(2, 'Notes are required when marking a lead contacted').max(2000),
   followUpDate: z.string().trim().max(30).nullable().optional(),
   outcome: z.enum(['interested', 'not_answering', 'call_later', '']).optional().default('')
-});
+}).strict();
 
 export const leadNoteCreateSchema = z.object({
   note: z.string().trim().min(2, 'Note is required').max(2000),
   followUpDate: z.string().trim().max(30).nullable().optional(),
   outcome: z.enum(['interested', 'not_answering', 'call_later', '']).optional().default('')
-});
+}).strict();
 
-// ── Validation Middleware Factory ──
+// ── 15. Params & Query Schemas ──
+const safeIdRegex = /^[a-zA-Z0-9_-]{1,100}$/;
+export const idParamSchema = z.object({ id: z.string().trim().regex(safeIdRegex, 'Invalid ID format') }).strict();
+export const courseIdParamSchema = z.object({ courseId: z.string().trim().regex(safeIdRegex, 'Invalid courseId format') }).strict();
+export const slugParamSchema = z.object({ slug: z.string().trim().regex(safeIdRegex, 'Invalid slug format') }).strict();
+export const enrolmentIdParamSchema = z.object({ enrolmentId: z.string().trim().regex(safeIdRegex, 'Invalid enrolmentId format') }).strict();
+export const queryParamSchema = z.object({ query: z.string().trim().min(1).max(120) }).strict();
+export const filenameParamSchema = z.object({ filename: z.string().trim().regex(/^[a-f0-9-]+\.(pdf|png|jpg|webp)$/i, 'Invalid filename format') }).strict();
+
+export const enrolmentsQuerySchema = z.object({
+  search: z.string().trim().max(120).optional(),
+  plan: z.string().trim().max(50).optional(),
+  status: z.string().trim().max(30).optional(),
+  batch: z.string().trim().max(64).optional(),
+  course: z.string().trim().max(64).optional(),
+  type: z.string().trim().max(30).optional(),
+}).strict();
+
+export const certificatesQuerySchema = z.object({
+  search: z.string().trim().max(120).optional(),
+}).strict();
+
+export const leadsQuerySchema = z.object({
+  tab: z.enum(['new', 'contacted', 'converted']).optional(),
+  search: z.string().trim().max(120).optional(),
+  source: z.string().trim().max(30).optional(),
+  staffId: z.string().trim().max(64).optional(),
+  dateFrom: z.string().trim().max(30).optional(),
+  dateTo: z.string().trim().max(30).optional(),
+  page: z.coerce.number().int().min(1).max(10000).optional(),
+  limit: z.coerce.number().int().min(5).max(100).optional(),
+}).strict();
+
+// ── Validation Middleware Factories ──
 export const validateBody = (schema: ZodSchema) => {
   return (req: Request, res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.body);
@@ -243,8 +322,35 @@ export const validateBody = (schema: ZodSchema) => {
         details: errorDetails
       });
     }
-    // Replace req.body with cleanly parsed & typed data
     req.body = result.data;
+    next();
+  };
+};
+
+export const validateQuery = (schema: ZodSchema) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.query);
+    if (!result.success) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid query parameters.'
+      });
+    }
+    req.query = result.data as any;
+    next();
+  };
+};
+
+export const validateParams = (schema: ZodSchema) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.params);
+    if (!result.success) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid URL parameter format.'
+      });
+    }
+    req.params = result.data as any;
     next();
   };
 };

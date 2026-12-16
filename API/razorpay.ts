@@ -1,17 +1,12 @@
 import Razorpay from 'razorpay';
 import crypto from 'crypto';
+import { ENV } from './env.js';
 
-const KEY_ID = process.env.RAZORPAY_KEY_ID || 'rzp_test_placeholder_key';
-const KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || 'placeholder_secret_key';
-const WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || 'placeholder_webhook_secret';
+const KEY_ID = ENV.RAZORPAY_KEY_ID;
+const KEY_SECRET = ENV.RAZORPAY_KEY_SECRET;
+const WEBHOOK_SECRET = ENV.RAZORPAY_WEBHOOK_SECRET;
 
-// Determine if we have real configured keys or placeholder keys
-export const isConfiguredRazorpay = 
-  KEY_ID.startsWith('rzp_') && 
-  KEY_ID !== 'rzp_test_placeholder_key' && 
-  KEY_SECRET !== 'placeholder_secret_key' && 
-  KEY_SECRET.length >= 8;
-
+export const isConfiguredRazorpay = ENV.RAZORPAY_CONFIGURED;
 export const isLiveMode = KEY_ID.startsWith('rzp_live_');
 
 let razorpayInstance: Razorpay | null = null;
@@ -24,6 +19,14 @@ if (isConfiguredRazorpay) {
   } catch (err) {
     console.warn('Failed to initialize Razorpay SDK instance:', err);
   }
+}
+
+function timingSafeHexEqual(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  const bufA = Buffer.from(a, 'utf-8');
+  const bufB = Buffer.from(b, 'utf-8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
 }
 
 export interface CreateOrderParams {
@@ -44,7 +47,7 @@ export interface RazorpayOrderResult {
 
 export const RazorpayService = {
   getKeyId(): string {
-    return KEY_ID;
+    return KEY_ID || 'rzp_test_unconfigured';
   },
 
   isLive(): boolean {
@@ -78,8 +81,8 @@ export const RazorpayService = {
       }
     }
 
-    // In test / placeholder mode, return a reliable mock order format compatible with Razorpay Checkout
-    const mockOrderId = `order_test_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    // In test / unconfigured dev mode, return a mock order format compatible with Razorpay Checkout
+    const mockOrderId = `order_test_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
     console.log(`[RAZORPAY TEST SIMULATOR] Generated order ${mockOrderId} for receipt ${params.receipt} (₹${params.amountPaise / 100})`);
     return {
       id: mockOrderId,
@@ -92,10 +95,7 @@ export const RazorpayService = {
   },
 
   verifyPaymentSignature(orderId: string, paymentId: string, signature: string): boolean {
-    const isProduction = process.env.NODE_ENV === 'production';
-
-    // In production, NEVER allow simulated or test order bypass
-    if (isProduction) {
+    if (ENV.isProduction) {
       if (!isConfiguredRazorpay) {
         console.error('[SECURITY CRITICAL] Razorpay is not configured with production keys in production mode!');
         return false;
@@ -105,11 +105,12 @@ export const RazorpayService = {
         return false;
       }
     } else {
-      // In development / local testing mode only
       if (orderId.startsWith('order_test_') || !isConfiguredRazorpay) {
         return true;
       }
     }
+
+    if (!signature) return false;
 
     try {
       const generated = crypto
@@ -117,7 +118,7 @@ export const RazorpayService = {
         .update(`${orderId}|${paymentId}`)
         .digest('hex');
 
-      return generated === signature;
+      return timingSafeHexEqual(generated, signature);
     } catch (e) {
       console.error('Signature verification error:', e);
       return false;
@@ -126,7 +127,7 @@ export const RazorpayService = {
 
   verifyWebhookSignature(rawBody: Buffer | string, signature: string): boolean {
     if (!signature || !WEBHOOK_SECRET || WEBHOOK_SECRET === 'placeholder_webhook_secret') {
-      return true; // permit in dev placeholder mode
+      return false;
     }
 
     try {
@@ -135,7 +136,7 @@ export const RazorpayService = {
         .update(rawBody)
         .digest('hex');
 
-      return expectedSignature === signature;
+      return timingSafeHexEqual(expectedSignature, signature);
     } catch (err) {
       console.error('Webhook signature verification error:', err);
       return false;

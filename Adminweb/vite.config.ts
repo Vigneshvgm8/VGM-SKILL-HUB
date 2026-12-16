@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => {
       port: 3001,
       proxy: {
         '/api': {
-          target: process.env.VITE_API_URL || 'https://skillhub.vgmsofttech.com',
+          target: process.env.VITE_API_URL || 'http://localhost:3000',
           changeOrigin: true,
           secure: true,
         },

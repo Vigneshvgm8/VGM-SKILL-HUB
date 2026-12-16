@@ -81,18 +81,27 @@ export const SupabaseService = {
 
   async getEnrolmentById(id: string): Promise<any | null> {
     if (!supabaseClient) return null;
-    const { data, error } = await supabaseClient
+    const clean = id.trim();
+    const { data: byId, error: idErr } = await supabaseClient
       .from('enrolments')
       .select('*, project_submissions(*)')
-      .or(`id.eq.${id},razorpay_order_id.eq.${id}`)
+      .eq('id', clean)
       .limit(1)
       .maybeSingle();
 
-    if (error) {
-      console.error('[SUPABASE ERROR] getEnrolmentById:', error.message);
-      return null;
+    if (!idErr && byId) return formatEnrolmentFromDb(byId);
+
+    const { data: byOrder, error: orderErr } = await supabaseClient
+      .from('enrolments')
+      .select('*, project_submissions(*)')
+      .eq('razorpay_order_id', clean)
+      .limit(1)
+      .maybeSingle();
+
+    if (idErr || orderErr) {
+      console.error('[SUPABASE ERROR] getEnrolmentById:', (idErr || orderErr)?.message);
     }
-    return data ? formatEnrolmentFromDb(data) : null;
+    return byOrder ? formatEnrolmentFromDb(byOrder) : null;
   },
 
   async createEnrolment(record: any): Promise<any> {
@@ -237,13 +246,18 @@ export const SupabaseService = {
 
   async deleteCourse(idOrSlug: string): Promise<boolean> {
     if (!supabaseClient) return false;
-    const { error } = await supabaseClient
+    const clean = idOrSlug.trim();
+    const { error: idErr } = await supabaseClient
       .from('courses')
       .delete()
-      .or(`id.eq.${idOrSlug},slug.eq.${idOrSlug}`);
+      .eq('id', clean);
+    const { error: slugErr } = await supabaseClient
+      .from('courses')
+      .delete()
+      .eq('slug', clean);
 
-    if (error) {
-      console.error('[SUPABASE ERROR] deleteCourse:', error.message);
+    if (idErr && slugErr) {
+      console.error('[SUPABASE ERROR] deleteCourse:', (idErr || slugErr).message);
       return false;
     }
     return true;
@@ -307,13 +321,17 @@ export const SupabaseService = {
   async deleteCoupon(idOrCode: string): Promise<boolean> {
     if (!supabaseClient) return false;
     const clean = idOrCode.trim();
-    const { error } = await supabaseClient
+    const { error: idErr } = await supabaseClient
       .from('coupons')
       .delete()
-      .or(`id.eq.${clean},code.eq.${clean.toUpperCase()}`);
+      .eq('id', clean);
+    const { error: codeErr } = await supabaseClient
+      .from('coupons')
+      .delete()
+      .eq('code', clean.toUpperCase());
 
-    if (error) {
-      console.error('[SUPABASE ERROR] deleteCoupon:', error.message);
+    if (idErr && codeErr) {
+      console.error('[SUPABASE ERROR] deleteCoupon:', (idErr || codeErr).message);
       return false;
     }
     return true;
