@@ -78,7 +78,7 @@ if (isProduction) {
     fatalErrors.push('SESSION_SECRET (or JWT_SECRET) must be set to a strong non-default secret (>= 16 chars) in production.');
   }
   if (razorpayConfigured && isPlaceholder(raw.RAZORPAY_WEBHOOK_SECRET)) {
-    fatalErrors.push('RAZORPAY_WEBHOOK_SECRET must be set to a non-placeholder secret when Razorpay is configured in production.');
+    console.warn('[ENV WARN] RAZORPAY_WEBHOOK_SECRET is not configured; /api/razorpay-webhook will reject all webhook requests (fail-closed).');
   }
   if (fatalErrors.length > 0) {
     console.error('[ENV FATAL] Production startup blocked due to insecure environment configuration:');
